@@ -1,7 +1,7 @@
 // On an example page the header takes the app's ground, so the header and the app read as one:
 // it follows the app's tone, live (the control center changes it). Apps that render in the
 // browser only (client:only) appear after this runs, so it waits for them.
-import { refreshTheme } from 'liquidglass';
+import { refreshTheme } from '@ignaciocabeza/liquidglass';
 
 const head = document.querySelector<HTMLElement>('body.full .site-head');
 

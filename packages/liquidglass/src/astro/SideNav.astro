@@ -1,9 +1,9 @@
 ---
 // A side navigation of liquid glass: links in sections, in a list that scrolls.
 // The page you are on sits on a filled drop; a drop slides to the link you point at.
-import 'liquidglass/styles.css';
-import { type Marker, markerAttrs } from 'liquidglass';
-import type { IconName } from 'liquidglass';
+import '@ignaciocabeza/liquidglass/styles.css';
+import { type Marker, markerAttrs } from '@ignaciocabeza/liquidglass';
+import type { IconName } from '@ignaciocabeza/liquidglass';
 import Icon from './Icon.astro';
 import ScrollArea from './ScrollArea.astro';
 
@@ -57,5 +57,5 @@ const drop = (on?: boolean) => markerAttrs(marker, Boolean(on), false);
   </ScrollArea>
 </nav>
 <script>
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>

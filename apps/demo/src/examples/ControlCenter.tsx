@@ -13,7 +13,7 @@ import {
   Toggle,
   Icon,
   type Tone,
-} from 'liquidglass/react';
+} from '@ignaciocabeza/liquidglass/react';
 import { useEffect, useRef, useState } from 'react';
 import './control.css';
 

@@ -171,12 +171,12 @@ importers:
       '@astrojs/react':
         specifier: ^7.1.10
         version: 7.1.10(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4(esbuild@0.28.2)(yaml@2.9.1))
+      '@ignaciocabeza/liquidglass':
+        specifier: workspace:*
+        version: link:../../packages/liquidglass
       astro:
         specifier: ^7.5.2
         version: 7.5.2(esbuild@0.28.2)(yaml@2.9.1)
-      liquidglass:
-        specifier: workspace:*
-        version: link:../../packages/liquidglass
       react:
         specifier: ^19.3.1
         version: 19.3.1

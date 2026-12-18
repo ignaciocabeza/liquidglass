@@ -2,7 +2,7 @@
 // Content that scrolls natively, with a slim glass scrollbar: a tinted thumb
 // with a glass rim that grows a little when pointed at or dragged. With `ground`,
 // the area's glass ground is that flat colour, so only the scrollbar shows.
-import 'liquidglass/styles.css';
+import '@ignaciocabeza/liquidglass/styles.css';
 
 interface Props {
   ground?: string;
@@ -26,5 +26,5 @@ const flat = ground ? `--lg-ground-1:${ground};--lg-ground-2:${ground};--lg-grou
   <div class="lg-scroll-bar" aria-hidden="true"><span class="lg-scroll-thumb" data-glass="thread" data-glass-spring="420,34"></span></div>
 </div>
 <script>
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>

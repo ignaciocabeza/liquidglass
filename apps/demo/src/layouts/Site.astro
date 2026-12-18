@@ -1,6 +1,6 @@
 ---
-import 'liquidglass/styles.css';
-import { CommandMenu, Icon, Nav, Select, Surface } from 'liquidglass/astro';
+import '@ignaciocabeza/liquidglass/styles.css';
+import { CommandMenu, Icon, Nav, Select, Surface } from '@ignaciocabeza/liquidglass/astro';
 import { components, examples, guides } from '../docs/pages.ts';
 import { BACKDROPS } from '../docs/photos.ts';
 import { BACKDROP_SOON } from '../docs/backdrop-soon.ts';
@@ -34,7 +34,7 @@ const nav = [
     label: 'Examples',
     items: [example('video-editor', 'Video editor'), example('music-player', 'Music player'), example('photo-editor', 'Photo editor'), example('control-center', 'Control center')],
   },
-  { label: 'npm', href: 'https://www.npmjs.com/package/liquidglass' },
+  { label: 'npm', href: 'https://www.npmjs.com/package/@ignaciocabeza/liquidglass' },
 ];
 ---
 <!doctype html>

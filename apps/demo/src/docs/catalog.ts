@@ -459,7 +459,7 @@ export const DOCS: Doc[] = [
       { name: 'open / onClose', type: 'boolean / () => void', description: 'React. Astro: any element with data-lg-dialog="<id>" opens it.' },
       { name: 'title', type: 'ReactNode / string', description: 'Its heading.' },
       { name: 'closeLabel', type: 'string', default: "'Close'", description: 'The ×’s accessible name.' },
-      { name: 'openDialog(el, from?) / closeDialog(el)', type: 'from liquidglass', description: 'Open or close any .lg-dialog from a script, with the same animation; it grows out of `from` (default: the focused element).' },
+      { name: 'openDialog(el, from?) / closeDialog(el)', type: 'from @ignaciocabeza/liquidglass', description: 'Open or close any .lg-dialog from a script, with the same animation; it grows out of `from` (default: the focused element).' },
     ],
   },
   {

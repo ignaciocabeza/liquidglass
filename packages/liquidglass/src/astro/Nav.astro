@@ -5,8 +5,8 @@
 // place under it. An item with `value` instead of `href` is a choice: choosing
 // it fires lg-change ({ value }). Fires lg-toggle ({ open, trigger, menu }) when
 // a menu opens or closes.
-import 'liquidglass/styles.css';
-import { type Marker, markerAttrs } from 'liquidglass';
+import '@ignaciocabeza/liquidglass/styles.css';
+import { type Marker, markerAttrs } from '@ignaciocabeza/liquidglass';
 import Icon from './Icon.astro';
 
 interface Link {
@@ -82,5 +82,5 @@ const dataTone = tone;
   )}
 </Tag>
 <script>
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>

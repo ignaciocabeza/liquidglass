@@ -1,7 +1,7 @@
 ---
 // Text made of glass, like Apple's lock-screen clock: its letters bend what is behind them.
 // One line; set its size with font-size, and put it over a picture on a Surface.
-import 'liquidglass/styles.css';
+import '@ignaciocabeza/liquidglass/styles.css';
 
 interface Props {
   class?: string;
@@ -12,5 +12,5 @@ const { class: className, style, id } = Astro.props;
 ---
 <span id={id} class:list={['lg-glass-text', className]} style={style} data-glass="text"><slot /></span>
 <script>
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>

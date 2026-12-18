@@ -31,9 +31,9 @@ jobs:
       - name: Is this version already on npm?
         id: npm
         run: |
-          if npm view "liquidglass@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep -q .; then
+          if npm view "@ignaciocabeza/liquidglass@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep -q .; then
             echo "published=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::liquidglass@${GITHUB_REF_NAME#v} is already on npm; skipping the publish."
+            echo "::notice::@ignaciocabeza/liquidglass@${GITHUB_REF_NAME#v} is already on npm; skipping the publish."
           fi
       - if: steps.npm.outputs.published != 'true'
         run: pnpm install --frozen-lockfile

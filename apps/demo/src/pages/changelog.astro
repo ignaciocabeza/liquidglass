@@ -4,7 +4,7 @@ import { releases } from '../docs/changelog.ts';
 import Docs from '../layouts/Docs.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const list = releases(changelog, base);
-const NPM = 'https://www.npmjs.com/package/liquidglass/v/';
+const NPM = 'https://www.npmjs.com/package/@ignaciocabeza/liquidglass/v/';
 const GITHUB = 'https://github.com/ignaciocabeza/liquidglass/releases/tag/v';
 ---
 <Docs title="Changelog · liquidglass" description="What changed in each version of liquidglass.">

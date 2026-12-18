@@ -9,7 +9,7 @@ The first release.
 ### Highlights
 
 - Liquid glass drawn by one shared WebGL renderer, with a frosted CSS look where WebGL is missing.
-- Components for React and Astro, and `liquidglass/auto` for plain HTML.
+- Components for React and Astro, and `@ignaciocabeza/liquidglass/auto` for plain HTML.
 - Four tones (sky, dusk, mint, night). Every colour is a CSS custom property.
 - Follows Apple's Liquid Glass guidance: tinted glass, light from within on touch, adaptive shadows and soft scroll edges, with Reduce Motion, Reduce Transparency and Increase Contrast support.
 - One photo behind the whole page, shared by every surface (`--lg-backdrop`).

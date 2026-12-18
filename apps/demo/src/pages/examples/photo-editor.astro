@@ -17,7 +17,7 @@ import {
   Tool,
   Toolbar,
   Icon,
-} from 'liquidglass/astro';
+} from '@ignaciocabeza/liquidglass/astro';
 import Site from '../../layouts/Site.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -74,7 +74,7 @@ const fonts = [
   </Surface>
 
   <script>
-    import { setOpen, setProgress } from 'liquidglass';
+    import { setOpen, setProgress } from '@ignaciocabeza/liquidglass';
     const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
     const frame = $('frame');
     document.addEventListener('lg-change', (e) => {

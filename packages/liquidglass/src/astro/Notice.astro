@@ -1,6 +1,6 @@
 ---
 // A message at the top of the work. The × hides it and fires lg-dismiss.
-import 'liquidglass/styles.css';
+import '@ignaciocabeza/liquidglass/styles.css';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -20,5 +20,5 @@ const { tone = 'info', dismissible = true, dismissLabel = 'Close this message', 
   {dismissible && <button type="button" aria-label={dismissLabel} data-lg-dismiss>×</button>}
 </div>
 <script>
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>

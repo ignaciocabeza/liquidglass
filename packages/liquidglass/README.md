@@ -18,7 +18,7 @@ Each glass element gets a *drop*: a rounded shape of glass drawn under it.
   more for the React components, and 4.5 kB of CSS.
 
 ```sh
-npm install liquidglass
+npm install @ignaciocabeza/liquidglass
 ```
 
 ## React
@@ -26,9 +26,9 @@ npm install liquidglass
 React 18 or 19. The components are client components (`'use client'`), ready for Next.js.
 
 ```tsx
-import 'liquidglass/styles.css';
+import '@ignaciocabeza/liquidglass/styles.css';
 import { useState } from 'react';
-import { Surface, Button, Toggle, Slider, Icon } from 'liquidglass/react';
+import { Surface, Button, Toggle, Slider, Icon } from '@ignaciocabeza/liquidglass/react';
 
 export function Player() {
   const [muted, setMuted] = useState(false);
@@ -48,12 +48,12 @@ export function Player() {
 ## Astro
 
 Native `.astro` components that render plain HTML. `Surface` loads one small script
-(`liquidglass/auto`) that draws the glass and adds the components' behaviour. The stylesheet is
+(`@ignaciocabeza/liquidglass/auto`) that draws the glass and adds the components' behaviour. The stylesheet is
 imported for you.
 
 ```astro
 ---
-import { Surface, Button, Toggle, Slider, Icon } from 'liquidglass/astro';
+import { Surface, Button, Toggle, Slider, Icon } from '@ignaciocabeza/liquidglass/astro';
 ---
 <Surface style="padding:24px;display:flex;gap:12px">
   <Button shape="round" aria-label="Play"><Icon name="play" /></Button>
@@ -74,28 +74,28 @@ The React components also work in Astro through `@astrojs/react`, and both can s
 The glass is driven by data attributes, so any framework that renders HTML can use it:
 
 ```html
-<link rel="stylesheet" href="/node_modules/liquidglass/dist/liquidglass.css" />
+<link rel="stylesheet" href="/node_modules/@ignaciocabeza/liquidglass/dist/liquidglass.css" />
 <div class="lg-surface" data-glass-surface style="padding:24px">
   <button class="lg-button" data-glass>Edit clip</button>
   <button class="lg-button" data-glass data-shape="round" data-lg="toggle"
           aria-pressed="false" aria-label="Mute">🔇</button>
 </div>
 <script type="module">
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>
 ```
 
 Or mount it yourself:
 
 ```js
-import { Surface, enhance } from 'liquidglass';
+import { Surface, enhance } from '@ignaciocabeza/liquidglass';
 const surface = Surface.mount(document.querySelector('#editor')); // null without WebGL
 enhance(document); // data-lg behaviours
 ```
 
 ## Components
 
-Every component has a page with a playground (change its props, copy the React or Astro code) and its props in the [docs](https://ignaciocabeza.github.io/liquidglass/). Every component exists in both `liquidglass/react` and `liquidglass/astro` with the same name.
+Every component has a page with a playground (change its props, copy the React or Astro code) and its props in the [docs](https://ignaciocabeza.github.io/liquidglass/). Every component exists in both `@ignaciocabeza/liquidglass/react` and `@ignaciocabeza/liquidglass/astro` with the same name.
 
 | Component | What it is |
 | --- | --- |
@@ -152,7 +152,7 @@ An element with a drop moves with its drop, so the glass sets its inline `transl
 `opacity`, `filter` and `visibility`. Don't position such an element with `translate` in your CSS:
 use `top`/`left` or margins instead.
 
-Behaviours for pages without a framework (`liquidglass/auto` or `enhance()`): `data-lg="toggle"`,
+Behaviours for pages without a framework (`@ignaciocabeza/liquidglass/auto` or `enhance()`): `data-lg="toggle"`,
 `"confirm"`, `"expand"`, `"segmented"`, `"slider"`, `"progress"`, `"dropzone"`, `"timeline"`;
 `data-lg-radio`; `data-lg-dialog="id"`; `data-lg-dismiss`. They report changes with bubbling events:
 `lg-change`, `lg-confirm`, `lg-toggle`, `lg-files`, `lg-seek`, `lg-trim`, `lg-move`, `lg-resize`,
@@ -161,7 +161,7 @@ Behaviours for pages without a framework (`liquidglass/auto` or `enhance()`): `d
 ## Theming
 
 Set CSS custom properties on a surface, or use `tone`. You can change them at any time; after changing
-them on an ancestor (a `data-theme` on `<html>`), call `refreshTheme()` from `liquidglass`.
+them on an ancestor (a `data-theme` on `<html>`), call `refreshTheme()` from `@ignaciocabeza/liquidglass`.
 
 ```css
 .my-surface {

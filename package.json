@@ -4,12 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@12.10.1",
   "scripts": {
-    "build": "pnpm --filter liquidglass build && pnpm --filter demo build",
-    "build:lib": "pnpm --filter liquidglass build",
-    "dev": "pnpm --filter liquidglass build && pnpm --filter demo dev",
-    "test": "pnpm --filter liquidglass test",
-    "typecheck": "pnpm --filter liquidglass typecheck && pnpm --filter demo typecheck",
-    "pack:lib": "pnpm --filter liquidglass pack --pack-destination ../../"
+    "build": "pnpm --filter @ignaciocabeza/liquidglass build && pnpm --filter demo build",
+    "build:lib": "pnpm --filter @ignaciocabeza/liquidglass build",
+    "dev": "pnpm --filter @ignaciocabeza/liquidglass build && pnpm --filter demo dev",
+    "test": "pnpm --filter @ignaciocabeza/liquidglass test",
+    "typecheck": "pnpm --filter @ignaciocabeza/liquidglass typecheck && pnpm --filter demo typecheck",
+    "pack:lib": "pnpm --filter @ignaciocabeza/liquidglass pack --pack-destination ../../"
   },
   "engines": { "node": ">=20" }
 }

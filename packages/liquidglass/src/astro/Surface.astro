@@ -1,7 +1,7 @@
 ---
 // The ground the glass is drawn on. Every data-glass element inside gets a
 // drop of liquid glass under it. Give it a size: the glass fills it.
-import 'liquidglass/styles.css';
+import '@ignaciocabeza/liquidglass/styles.css';
 import type { HTMLAttributes, HTMLTag } from 'astro/types';
 
 interface Props extends HTMLAttributes<'div'> {
@@ -14,5 +14,5 @@ const { as: Tag = 'div', tone, class: className, ...rest } = Astro.props;
 ---
 <Tag class:list={['lg-surface', className]} data-glass-surface data-tone={tone} {...rest}><slot /></Tag>
 <script>
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>

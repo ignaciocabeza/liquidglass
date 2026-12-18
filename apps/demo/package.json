@@ -12,7 +12,7 @@
   "dependencies": {
     "@astrojs/react": "^7.1.10",
     "astro": "^7.5.2",
-    "liquidglass": "workspace:*",
+    "@ignaciocabeza/liquidglass": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

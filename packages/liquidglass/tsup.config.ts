@@ -5,7 +5,7 @@ import type { Plugin } from 'esbuild';
 const coreIsExternal: Plugin = {
   name: 'core-is-external',
   setup(build) {
-    build.onResolve({ filter: /^\.\.\/core\// }, () => ({ path: 'liquidglass', external: true }));
+    build.onResolve({ filter: /^\.\.\/core\// }, () => ({ path: '@ignaciocabeza/liquidglass', external: true }));
   },
 };
 
@@ -14,7 +14,7 @@ const shared = {
   dts: true,
   sourcemap: true,
   target: 'es2022',
-  external: ['react', 'react-dom', 'react/jsx-runtime', 'liquidglass'],
+  external: ['react', 'react-dom', 'react/jsx-runtime', '@ignaciocabeza/liquidglass'],
 };
 
 export default defineConfig([

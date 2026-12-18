@@ -1,8 +1,8 @@
 // The playground on every component page: a live preview, controls for its
 // props (made of the library's own glass controls), and code that follows
 // the controls, for React or Astro.
-import { Button, Icon, Nav, ProgressButton, Segmented, Select, Slider, Surface, Switch } from 'liquidglass/react';
-import * as lib from 'liquidglass/react';
+import { Button, Icon, Nav, ProgressButton, Segmented, Select, Slider, Surface, Switch } from '@ignaciocabeza/liquidglass/react';
+import * as lib from '@ignaciocabeza/liquidglass/react';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 export type Value = string | number | boolean;
@@ -234,7 +234,7 @@ export function Playground({ spec, name, props: table, events }: { spec: Spec; n
   const imports = useMemo(() => {
     const used = [...new Set(code.match(/<[A-Z][A-Za-z]+\b/g)?.map((m) => m.slice(1)) ?? [])].filter((n) => COMPONENTS.has(n));
     const helpers = ['samplePeaks', 'listenLevel'].filter((h) => new RegExp(`\\b${h}\\(`).test(code));
-    return lines(`import { ${used.join(', ')} } from 'liquidglass/${lang}';`, helpers.length ? `import { ${helpers.join(', ')} } from 'liquidglass';` : null);
+    return lines(`import { ${used.join(', ')} } from '@ignaciocabeza/liquidglass/${lang}';`, helpers.length ? `import { ${helpers.join(', ')} } from '@ignaciocabeza/liquidglass';` : null);
   }, [code, lang]);
   const full = lang === 'react' ? `${imports}\n\n${code}` : `---\n${imports}\n---\n${code}`;
   const copyCode = (): void => {

@@ -1,6 +1,6 @@
 // The theme picker in the header: Sky, Dusk, Mint or Night for the whole page,
 // kept in localStorage (the page head applies it before it is drawn).
-import { refreshTheme } from 'liquidglass';
+import { refreshTheme } from '@ignaciocabeza/liquidglass';
 
 const picker = document.querySelector<HTMLElement>('.site-theme');
 const root = document.documentElement;

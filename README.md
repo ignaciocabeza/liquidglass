@@ -3,7 +3,7 @@
 A UI library inspired by Apple's Liquid Glass, for React, Astro and plain HTML.
 
 - **The library:** [`packages/liquidglass`](packages/liquidglass), published to npm as
-  `liquidglass`. See its [README](packages/liquidglass/README.md) for the full API.
+  `@ignaciocabeza/liquidglass`. See its [README](packages/liquidglass/README.md) for the full API.
 - **The demo site:** [`apps/demo`](apps/demo), an Astro site with the component showcase and
   four examples:
   - **Video editor** (React): clips, cuts, mute and speed, text on the picture, undo, playback, saving.
@@ -18,7 +18,7 @@ packages/liquidglass/
   src/core/      the framework-free core: WebGL renderer and shaders, Surface, springs,
                  behaviours (data-lg), Timeline and pane controllers, icons; *.test.ts
   src/react/     liquidglass/react
-  src/astro/     liquidglass/astro (shipped as .astro source, as Astro libraries are)
+  src/astro/     @ignaciocabeza/liquidglass/astro (shipped as .astro source, as Astro libraries are)
   src/styles/    liquidglass/styles.css
 apps/demo/       the showcase and examples (Astro + @astrojs/react)
 ```

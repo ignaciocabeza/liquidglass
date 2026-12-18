@@ -1,6 +1,6 @@
 // What each component's playground lets you change, how it shows it, and the
 // React and Astro code for what you chose.
-import { ICONS, samplePeaks } from 'liquidglass';
+import { ICONS, samplePeaks } from '@ignaciocabeza/liquidglass';
 import {
   Button,
   CommandMenu,
@@ -38,7 +38,7 @@ import {
   type IconName,
   PlainButton,
   type Tone,
-} from 'liquidglass/react';
+} from '@ignaciocabeza/liquidglass/react';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { el, icon, lines, pressedInControls, type Props, type Spec } from './engine.tsx';
 
@@ -386,7 +386,7 @@ const progress: Spec = {
     lines(
       el('ProgressButton', [['id', 'save'], ['size', s(p.size), 'md'], ['doneLabel', s(p.doneLabel), 'Saved']], s(p.label)),
       '<script>',
-      "  import { setProgress } from 'liquidglass';",
+      "  import { setProgress } from '@ignaciocabeza/liquidglass';",
       `  setProgress(document.getElementById('save'), ${p.state === 'rest' ? 'null' : p.state === 'done' ? "'done'" : (n(p.progress) / 100).toFixed(2)});`,
       '</script>',
     ),

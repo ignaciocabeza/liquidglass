@@ -1,7 +1,7 @@
 // A small video editor made of liquidglass/react: clips on a timeline, cuts,
 // mute and speed, text on the picture, undo, playback and saving. The "video"
 // is drawn on a canvas from pictures, so it runs anywhere without files.
-import { Surface as Glass, samplePeaks } from 'liquidglass';
+import { Surface as Glass, samplePeaks } from '@ignaciocabeza/liquidglass';
 import {
   Button,
   ConfirmButton,
@@ -22,7 +22,7 @@ import {
   Toggle,
   Icon,
   type TimelineClip,
-} from 'liquidglass/react';
+} from '@ignaciocabeza/liquidglass/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import './editor.css';
 

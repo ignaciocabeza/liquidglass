@@ -4,7 +4,7 @@
 // element), or with ⌘K, Ctrl+K and "/" when `shortcut` is set. Choosing fires
 // lg-select ({ value, href }); an item with an href is then followed, unless the
 // event was cancelled. From a script: commandMenuOf(dialog).open().
-import 'liquidglass/styles.css';
+import '@ignaciocabeza/liquidglass/styles.css';
 import Icon from './Icon.astro';
 
 interface Item {
@@ -52,5 +52,5 @@ const { id, items, shortcut = false, placeholder = 'Search', label = 'Search', e
   </div>
 </dialog>
 <script>
-  import 'liquidglass/auto';
+  import '@ignaciocabeza/liquidglass/auto';
 </script>
