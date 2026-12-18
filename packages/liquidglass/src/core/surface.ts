@@ -339,6 +339,9 @@ export class Surface {
   /** What the canvas last showed (see damage()), and what the frame being drawn will show. */
   private drawn: { whole: string; theme: Theme; looks: string[]; bounds: ([number, number, number, number] | null)[] } | null = null;
   private pending: Surface['drawn'] = null;
+  /** How much a transform scales the surface on screen (1: not at all); see frame(). */
+  private kx = 1;
+  private ky = 1;
   /** The scale the picture layer was last drawn at (device pixels per CSS pixel). */
   private layerScale = 1;
   /** Pictures named by repaint(el) since the layer was last drawn. */
@@ -988,8 +991,12 @@ export class Surface {
     this.height = this.host.clientHeight;
     if (!this.width || !this.height) return false;
     const origin = this.host.getBoundingClientRect();
-    const ox = origin.left + this.host.clientLeft;
-    const oy = origin.top + this.host.clientTop;
+    // A surface scaled by a transform (a menu pouring open) is measured in its own pixels: its canvas
+    // scales with it, so the glass needn't be drawn again every frame of the animation.
+    this.kx = this.host.offsetWidth ? origin.width / this.host.offsetWidth || 1 : 1;
+    this.ky = this.host.offsetHeight ? origin.height / this.host.offsetHeight || 1 : 1;
+    const ox = origin.left + this.host.clientLeft * this.kx;
+    const oy = origin.top + this.host.clientTop * this.ky;
     // A surface that scrolls itself carries its canvas along with its content: move it back, so it
     // stays over what you see and the drops line up with their elements.
     const sx = this.host.scrollLeft;
@@ -1058,14 +1065,15 @@ export class Surface {
     if (!r.width && !r.height && !el.getClientRects().length) return null;
     const size = el.getAttribute('data-glass-size');
     const inset = num(el.getAttribute('data-glass-inset'), 0);
-    let w = r.width / 2 - inset;
-    let h = r.height / 2 - inset;
+    const { kx, ky } = this;
+    let w = r.width / kx / 2 - inset;
+    let h = r.height / ky / 2 - inset;
     if (size) {
       const [sw, sh] = size.split(/[\s,]+/).map(Number);
       if (sw) w = sw / 2;
       if (sh) h = sh / 2;
     }
-    return { x: r.left - ox - tx + r.width / 2, y: r.top - oy - ty + r.height / 2, w, h };
+    return { x: (r.left - ox) / kx - tx + r.width / kx / 2, y: (r.top - oy) / ky - ty + r.height / ky / 2, w, h };
   }
 
   private measure(ox: number, oy: number): void {
@@ -1150,7 +1158,9 @@ export class Surface {
       // Glass on its own appears at full size and materializes (its lensing ramps up with the level);
       // in a group it grows out of its neighbours as liquid.
       if (b.w <= 0 && to.w > 0) Object.assign(b, p.group ? { x: to.x, y: to.y, vx: 0, vy: 0 } : still(to));
-      if (jump) Object.assign(b, still(to));
+      // A drop that is gone and has faded out can't be seen moving: it goes straight to where it is
+      // headed, instead of easing there unseen and keeping the surface drawing for nothing.
+      if (jump || (!p.now && p.level < 0.01)) Object.assign(b, still(to));
       else chase(b, to, this.springFor(p), dt);
       if (!resting(b, to)) moving = true;
       // The label follows the same spring without the lean.
@@ -1184,7 +1194,13 @@ export class Surface {
     for (const [el, g] of this.groups) {
       g.heat *= jump ? 0 : Math.exp(-3.4 * dt);
       g.runny += (g.heat - g.runny) * (jump ? 1 : 1 - Math.exp(-24 * dt));
-      if (g.heat > 0.004 || g.runny > 0.004) moving = true;
+      // Runniness only changes how its drops run together: with fewer than two showing, or once it moves
+      // the shape by less than a third of a pixel, it is settled (else the surface keeps drawing a change
+      // nobody can see, and in Safari every drawing costs).
+      const spread = num(el.getAttribute('data-glass-runny'), 30);
+      let showing = 0;
+      for (const p of this.pieces) if (p.group === el && p.level > 0.01 && p.body && p.body.w > 0) showing++;
+      if (showing > 1 && Math.max(g.heat, g.runny) * spread > 0.3) moving = true;
       else g.runny = g.heat = 0;
       const attr = el.getAttribute('data-glass-flood');
       const want = attr === null || attr === 'false' ? 0 : attr === '' || attr === 'true' ? 1 : clamp(num(attr, 0), 0, 1);
