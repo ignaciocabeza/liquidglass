@@ -93,6 +93,30 @@ const surface = Surface.mount(document.querySelector('#editor')); // null withou
 enhance(document); // data-lg behaviours
 ```
 
+### Glass your app draws itself
+
+Glass usually comes from elements, but an app drawn on a canvas (a chart, a game, a map, an editor's
+timeline) can hand the surface shapes instead, with no element under each one:
+
+```js
+const stop = surface.draw(() => [
+  { x: 40, y: 200, width: 120, height: 36, group: 'bars' }, // same group: they run together
+  { x: 150, y: 200, width: 80, height: 36, group: 'bars' },
+  { x: playheadX - 20, y: 180, width: 40, height: 80, kind: 'lens', radius: 20, magnify: true },
+]);
+surface.wake(); // after changing what it returns (every frame while it moves)
+stop(); // removes it
+```
+
+Coordinates are CSS pixels from the surface's top left corner. A shape can join an element group's glass
+with `group: groupElement`; it also takes `radius`, `kind`, `merge`, `fill`, `red`, `pale`, `level` and
+`magnify`.
+
+### Waiting for the glass to rest
+
+`await surface.settled()` resolves once every drop has stopped moving, even while a video plays under
+them; the surface also fires `lg-rest` each time it comes to rest. Use it before a screenshot.
+
 ## Components
 
 Every component has a page with a playground (change its props, copy the React or Astro code) and its props in the [docs](https://ignaciocabeza.github.io/liquidglass/). Every component exists in both `@ignaciocabeza/liquidglass/react` and `@ignaciocabeza/liquidglass/astro` with the same name.
@@ -120,7 +144,7 @@ Every component has a page with a playground (change its props, copy the React o
 | `Sound` | An audio clip on the timeline: its waveform (`peaks`) in a glass pill; the part that has `played` is drawn fully opaque, the rest faded; `pressed` fills it with colour. |
 | `Take` | A recording indicator: a circle with a camera `stream` (or a microphone icon), a ring that grows with the sound `level`, and a `count`down. Pair it with `listenLevel(stream, cb)`. |
 | `Thread` | A thin coloured line that shows where an item (a title, a sticker) appears on the timeline. It grows into a glass pill when hovered, `active` or `pressed`. |
-| `Pane` | A clear glass frame around an object on a picture: select it, drag it, and resize it from its corner handle. |
+| `Pane` | A clear glass frame around an object on a picture: select it, drag it, and resize it from its corner handle. `shape` `rounded`/`circle`/`square`; `width`/`height` for an empty pane over something the app draws; `bounds` keeps it on the picture. |
 | `Toolbar` + `Tool` | A frosted bar of small tools with an optional menu that grows out of it (like a text toolbar with a font menu). The menu opens where there is room (`menuSide="auto"`). |
 | `Lens` | A round lens that magnifies what is under it. |
 | `DropZone` | A file drop area that fills with colour while files are dragged over it. |
@@ -137,7 +161,7 @@ Every component is made of these, and you can use them on your own elements insi
 | Attribute | Effect |
 | --- | --- |
 | `data-glass="glass\|frost\|clear\|lens\|thread"` | A drop of that kind under this element. |
-| `data-glass-group` (+ `data-glass-merge`, `data-glass-runny`, `data-glass-flood`) | Drops inside merge into one shape when close. |
+| `data-glass-group` (+ `data-glass-merge`, `data-glass-runny`, `data-glass-flood`) | Drops inside merge into one shape when close. A group draws up to 16 drops (it warns past that). |
 | `data-glass-anchor` | Hidden drops of the group shrink into this one. |
 | `data-glass-hidden` (`="keep"` keeps its place in the layout) | The drop shrinks and fades out, and so does its label. |
 | `aria-pressed` / `aria-checked` / `aria-selected`, or `data-glass-fill="0..1"` | Fills the drop with the accent colour. `data-glass-fill="off"` never fills. |
@@ -145,7 +169,8 @@ Every component is made of these, and you can use them on your own elements insi
 | `data-glass-pale`, `data-glass-radius`, `data-glass-inset`, `data-glass-size="w,h"` | Paler glass; overrides for its radius, inset and size. |
 | `data-glass-spring="soft\|stiff\|slow\|bouncy\|pull,drag"` | The spring used to animate it. |
 | `data-glass-solo` | Never merges with the other drops of its group. |
-| `data-glass-paint` (+ `data-glass-shadow="none"`, `data-glass-live`) | Painted on the background under the glass: images, video, canvases, coloured boxes. |
+| `data-glass-key="name"` | A new element with the same key takes over the drop of one that left, so the glass flows from the old place to the new one (a row of buttons that changes with context) instead of melting and growing again. |
+| `data-glass-paint` (+ `data-glass-shadow="none"`, `data-glass-live`) | Painted on the background under the glass: images, video, canvases, coloured boxes. A playing video, or a canvas marked live, is sent to the GPU itself, at full sharpness, only when it shows a new frame. |
 | `data-glass-tray` | A light background panel. |
 
 An element with a drop moves with its drop, so the glass sets its inline `translate`,
@@ -240,6 +265,8 @@ and the HIG [Materials](https://developer.apple.com/design/human-interface-guide
   behind it; big glass keeps its tone's.
 - Clear glass over pictures and video dims just around itself, so small controls stay legible.
 - Knobs in use magnify what is under them, so you can read the exact value.
+- For a calmer surface, turn effects off: `--lg-lean: none` (glass leaning toward the mouse),
+  `--lg-glow: none` (light from within on a press), `--lg-ink-flip: none` (labels keep their tone's ink).
 - When the window is in the background its glass recedes (`--lg-recede: none` turns that off). With
   `data-glass-tilt` on a surface, the light also follows how the device is held.
 - Swap the children of a `Group` and the glass morphs from one set of controls to the other. A `SideNav`

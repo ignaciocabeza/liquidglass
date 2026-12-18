@@ -1151,29 +1151,75 @@ const media: Spec = {
 
 const pane: Spec = {
   controls: [
-    { name: 'text', type: 'text', default: 'Beach weekend' },
+    { name: 'shape', type: 'enum', options: ['rounded', 'circle', 'square'], default: 'rounded' },
+    { name: 'empty', label: 'empty (set size)', type: 'bool', default: false },
+    { name: 'size', label: 'width / height', type: 'number', min: 60, max: 220, default: 120, unit: 'px', when: (p) => b(p.empty) },
+    { name: 'text', type: 'text', default: 'Beach weekend', when: (p) => !b(p.empty) },
     { name: 'selected', type: 'bool', default: true },
-    { name: 'fontSize', label: 'fontSize', type: 'number', min: 16, max: 48, default: 30, unit: 'px' },
+    { name: 'fontSize', label: 'fontSize', type: 'number', min: 16, max: 48, default: 30, unit: 'px', when: (p) => !b(p.empty) },
     { name: 'scale', type: 'number', min: 0.5, max: 2, step: 0.1, default: 1 },
-    { name: 'plate', label: 'plate', type: 'bool', default: false },
+    { name: 'plate', label: 'plate', type: 'bool', default: false, when: (p) => !b(p.empty) },
   ],
-  render: (p) => (
-    <Surface className="pg-stage" style={{ minHeight: 320, position: 'relative', padding: 0 }}>
-      <Media src={img('beach')} alt="" className="pg-picture" />
-      <Pane key={`${p.selected}${p.scale}${p.fontSize}`} x={40} y={50} selected={b(p.selected)} scale={n(p.scale)} fontSize={n(p.fontSize)}>
-        <span className={p.plate ? 'lg-plate' : undefined} style={p.plate ? { padding: '4px 14px' } : { color: '#fff', textShadow: '0 1px 14px rgb(8 50 90 / .4)' }}>
-          {s(p.text)}
-        </span>
-      </Pane>
-    </Surface>
-  ),
-  react: (p) =>
-    el(
+  render: (p) => {
+    const empty = b(p.empty);
+    const shape = s(p.shape) as 'rounded' | 'circle' | 'square';
+    return (
+      <Surface className="pg-stage" style={{ minHeight: 320, position: 'relative', padding: 0 }}>
+        <Media src={img('beach')} alt="" className="pg-picture" />
+        <Pane
+          key={`${p.selected}${p.scale}${p.fontSize}${shape}${empty}${p.size}`}
+          x={40}
+          y={50}
+          selected={b(p.selected)}
+          scale={n(p.scale)}
+          shape={shape}
+          {...(empty ? { width: n(p.size), height: n(p.size) } : { fontSize: n(p.fontSize) })}
+        >
+          {empty ? null : (
+            <span className={p.plate ? 'lg-plate' : undefined} style={p.plate ? { padding: '4px 14px' } : { color: '#fff', textShadow: '0 1px 14px rgb(8 50 90 / .4)' }}>
+              {s(p.text)}
+            </span>
+          )}
+        </Pane>
+      </Surface>
+    );
+  },
+  react: (p) => {
+    const empty = b(p.empty);
+    return el(
       'Pane',
-      [['x', 40], ['y', 50], ['selected', '{selected}'], ['onSelect', '{setSelected}'], ['fontSize', n(p.fontSize), 30], ['scale', n(p.scale), 1], ['onMove', '{(x, y) => save({ x, y })}']],
-      p.plate ? `<Plate>${p.text}</Plate>` : s(p.text),
-    ),
-  astro: (p) => el('Pane', [['x', 40], ['y', 50], ['selected', b(p.selected), false], ['fontSize', n(p.fontSize), 30], ['scale', n(p.scale), 1]], p.plate ? `<Plate>${p.text}</Plate>` : s(p.text)),
+      [
+        ['x', 40],
+        ['y', 50],
+        ['shape', s(p.shape), 'rounded'],
+        ['width', empty ? n(p.size) : undefined],
+        ['height', empty ? n(p.size) : undefined],
+        ['selected', '{selected}'],
+        ['onSelect', '{setSelected}'],
+        ['fontSize', empty ? undefined : n(p.fontSize), 30],
+        ['scale', n(p.scale), 1],
+        ['onMove', '{(x, y) => save({ x, y })}'],
+      ],
+      empty ? null : p.plate ? `<Plate>${p.text}</Plate>` : s(p.text),
+    );
+  },
+  astro: (p) => {
+    const empty = b(p.empty);
+    return el(
+      'Pane',
+      [
+        ['x', 40],
+        ['y', 50],
+        ['shape', s(p.shape), 'rounded'],
+        ['width', empty ? n(p.size) : undefined],
+        ['height', empty ? n(p.size) : undefined],
+        ['selected', b(p.selected), false],
+        ['fontSize', empty ? undefined : n(p.fontSize), 30],
+        ['scale', n(p.scale), 1],
+      ],
+      empty ? null : p.plate ? `<Plate>${p.text}</Plate>` : s(p.text),
+    );
+  },
 };
 
 const lens: Spec = {

@@ -5,8 +5,8 @@
 // minimum, so drops that come near each other run together like liquid. Each
 // kind of glass bends the world behind it in its own way.
 
-/** The most drops one island can hold (a uniform array, so a fixed size). */
-export const MOST = 12;
+/** The most drops one island can hold (a uniform array, so a fixed size). More are left out, with a warning. */
+export const MOST = 16;
 /** How far a drop's shadow and blur reach, in CSS pixels. */
 export const REACH = 26;
 export const KINDS = { glass: 0, lens: 1, clear: 2, frost: 3, thread: 4, text: 5 } as const;
@@ -104,3 +104,27 @@ q=mix(world(p),q,smoothstep(0.,.7,lv));
 float c=smoothstep(PX,-PX,d);gl_FragColor=vec4(mix(sh*dark,q,c),mix(dark,1.,c));}`;
 
 export const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+
+// Live media (a playing video, a live canvas) reach the GPU as their own textures, at full sharpness,
+// and are laid over the painted layer here, into one texture the glass then bends. These draw into
+// that texture, whose rows run from the top of the surface: p is in CSS pixels from its top left.
+
+/** Copies the painted layer (src) into the combined texture, which is CS device pixels. */
+export const COPY = `precision mediump float;
+uniform sampler2D src; uniform vec2 CS;
+void main(){gl_FragColor=texture2D(src,gl_FragCoord.xy/CS);}`;
+
+/**
+ * Lays one picture (src) over it: drawn over RECT (x, y, w, h, CSS pixels), cut to CLIP (x, y, w, h)
+ * with corners CR, at ALPHA. Its texture is premultiplied, so is what it writes.
+ */
+export const MEDIA = `precision highp float;
+uniform sampler2D src; uniform float S; uniform vec4 RECT; uniform vec4 CLIP; uniform float CR; uniform float ALPHA;
+float box(vec2 p,vec4 b,float m){float r=min(min(b.z,b.w),m);vec2 q=abs(p-b.xy)-b.zw+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+void main(){
+vec2 p=gl_FragCoord.xy/S;
+vec2 h=CLIP.zw*.5;
+float cover=clamp(.5-box(p,vec4(CLIP.xy+h,h),CR)*S,0.,1.);
+vec2 uv=(p-RECT.xy)/RECT.zw;
+if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)cover=0.;
+gl_FragColor=texture2D(src,clamp(uv,0.,1.))*ALPHA*cover;}`;

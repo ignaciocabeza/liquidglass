@@ -23,6 +23,12 @@
   /* How milky the glass is: auto follows how light the ground behind it is (like Apple's regular
      glass: lighter over light, darker over dark); or a number from 0 (clear) to 1 (milky). */
   --lg-milk: auto;
+  /* Effects that can be turned off for a calmer surface: the glass leaning toward the mouse (none),
+     the light from within on a press (none), and labels flipping between light and dark ink over
+     the ground behind them (none keeps the tone's own ink). */
+  --lg-lean: auto;
+  --lg-glow: auto;
+  --lg-ink-flip: auto;
   /* A picture behind the whole page (url(…)), which every surface without its own tone shows and bends
      at its place on the screen. none: each surface draws its own ground. */
   --lg-backdrop: none;
@@ -902,6 +908,31 @@
 /* Its drop is pale, light on every tone, so its icon stays dark (night's ink is light). */
 .lg-pane-corner {
   color: #10202c;
+}
+/* A pane of a set size (--lg-pane-w, --lg-pane-h at scale 1), for something its app draws itself. */
+.lg-pane[data-sized] {
+  width: calc(var(--lg-pane-w, 120px) * var(--lg-scale));
+  height: calc(var(--lg-pane-h, 120px) * var(--lg-scale));
+  padding: 0;
+}
+/* The glass follows what it frames: a circle, or a square with small corners. */
+.lg-pane[data-shape="circle"] {
+  aspect-ratio: 1;
+}
+.lg-pane[data-shape="circle"] .lg-pane-glass {
+  border-radius: 50%;
+}
+.lg-pane[data-shape="square"] .lg-pane-glass {
+  border-radius: var(--lg-radius-clip);
+}
+/* On a circle the corner drop sits on its edge, not at its box's corner. */
+.lg-pane[data-shape="circle"] .lg-pane-joint {
+  right: calc(14.6% - 12px);
+  bottom: calc(14.6% - 12px);
+}
+.lg-pane[data-shape="circle"] .lg-pane-corner {
+  right: calc(14.6% - 17px);
+  bottom: calc(14.6% - 17px);
 }
 
 /* ---------- the text toolbar and its menu ---------- */

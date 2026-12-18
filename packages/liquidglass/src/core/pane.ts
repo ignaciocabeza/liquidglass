@@ -2,16 +2,31 @@
 // sticker) that can be chosen, dragged, and resized from its corner drop.
 //
 // Markup (the Astro and React components write it):
-//   <div class="lg-pane" data-glass-group="clear" data-glass-merge="16" style="left;top;--lg-scale">
+//   <div class="lg-pane" data-glass-group="clear" data-glass-merge="16" style="left;top;--lg-scale"
+//        data-shape="circle|square" data-sized style="--lg-pane-w;--lg-pane-h" data-pane-bounds="selector">
 //     <span class="lg-pane-glass" data-glass="clear"></span>
-//     <div class="lg-pane-body">…</div>
+//     <div class="lg-pane-body">…</div>   (left out for an empty pane, whose app draws what it frames)
 //     <span class="lg-pane-joint" data-glass="clear"></span>
 //     <button class="lg-pane-corner" data-glass data-glass-solo data-glass-pale>…</button>
 //   </div>
 
+/** An area a pane stays inside, in px within the pane's positioned parent. */
+export interface PaneBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface PaneOptions {
   /** Starts chosen. */
   selected?: boolean;
+  /**
+   * Where it can be dragged: an element (a picture), or a function giving the area (the picture's
+   * visible part, for one letterboxed by object-fit: contain). Default: its positioned parent. Without
+   * this option, a data-pane-bounds attribute naming a CSS selector is used.
+   */
+  bounds?: Element | (() => PaneBounds);
   minScale?: number;
   maxScale?: number;
   onMove?: (x: number, y: number) => void;
@@ -42,14 +57,27 @@ export function pane(el: HTMLElement, opts: PaneOptions = {}): () => void {
   let held: { kind: 'move' | 'size'; x0: number; y0: number; left: number; top: number; scale: number; cx: number; cy: number; moved: boolean } | null = null;
 
   const scaleOf = (): number => Number(el.style.getPropertyValue('--lg-scale') || 1);
-  const bounds = (): { w: number; h: number } => {
+  const bounds = (): PaneBounds => {
     const parent = el.offsetParent as HTMLElement | null;
-    return { w: parent?.clientWidth ?? innerWidth, h: parent?.clientHeight ?? innerHeight };
+    const all = { x: 0, y: 0, width: parent?.clientWidth ?? innerWidth, height: parent?.clientHeight ?? innerHeight };
+    const named = el.getAttribute('data-pane-bounds');
+    const given = opts.bounds ?? (named ? (parent?.querySelector(named) ?? document.querySelector(named)) : null);
+    if (!given) return all;
+    if (typeof given === 'function') return given();
+    // An element: its box, in the parent's coordinates (inside the parent's border).
+    const r = given.getBoundingClientRect();
+    const p = parent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    return {
+      x: r.left - p.left - (parent?.clientLeft ?? 0),
+      y: r.top - p.top - (parent?.clientTop ?? 0),
+      width: r.width,
+      height: r.height,
+    };
   };
   const moveTo = (left: number, top: number): void => {
-    const { w, h } = bounds();
-    const x = clamp(left, 0, Math.max(0, w - el.offsetWidth));
-    const y = clamp(top, 0, Math.max(0, h - el.offsetHeight));
+    const b = bounds();
+    const x = clamp(left, b.x, b.x + Math.max(0, b.width - el.offsetWidth));
+    const y = clamp(top, b.y, b.y + Math.max(0, b.height - el.offsetHeight));
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     opts.onMove?.(x, y);
@@ -60,6 +88,9 @@ export function pane(el: HTMLElement, opts: PaneOptions = {}): () => void {
     el.style.setProperty('--lg-scale', s.toFixed(3));
     opts.onResize?.(s);
     el.dispatchEvent(new CustomEvent('lg-resize', { detail: { scale: s }, bubbles: true }));
+    // Grown past an edge of its area: it moves back inside.
+    const b = bounds();
+    if (el.offsetLeft + el.offsetWidth > b.x + b.width + 0.5 || el.offsetTop + el.offsetHeight > b.y + b.height + 0.5) moveTo(el.offsetLeft, el.offsetTop);
   };
   const choose = (on: boolean): void => {
     if (el.hasAttribute('data-selected') === on) return;

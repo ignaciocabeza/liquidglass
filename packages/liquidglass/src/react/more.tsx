@@ -12,7 +12,7 @@ import {
   type VideoHTMLAttributes,
 } from 'react';
 import { closeDialog, openDialog, wireDialog } from '../core/dialog.ts';
-import { pane, selectPane } from '../core/pane.ts';
+import { type PaneBounds, pane, selectPane } from '../core/pane.ts';
 import { Timeline as TimelineEngine, type TimelineClip } from '../core/timeline.ts';
 import { cx, Icon, useIsoLayoutEffect } from './surface.tsx';
 
@@ -68,6 +68,16 @@ export interface PaneProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onSelec
   selected?: boolean;
   /** Font size of the content at scale 1. Default 30px. */
   fontSize?: number;
+  /** The glass's shape: rounded (default), a circle, or a square with small corners. */
+  shape?: 'rounded' | 'circle' | 'square';
+  /** A set size at scale 1, in px, instead of its content's: for an empty pane over something its app draws. */
+  width?: number;
+  height?: number;
+  /**
+   * Where it can be dragged: an element (a picture), a CSS selector, or a function giving the area in
+   * px within its positioned parent (a picture's visible part). Default: its positioned parent.
+   */
+  bounds?: Element | string | (() => PaneBounds) | null;
   onMove?: (x: number, y: number) => void;
   onResize?: (scale: number) => void;
   onSelect?: (selected: boolean) => void;
@@ -77,17 +87,22 @@ export interface PaneProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onSelec
 }
 /** Clear glass around something on a picture: press it to choose it, drag it, pull the corner to resize. */
 export const Pane = forwardRef<HTMLDivElement, PaneProps>(function Pane(
-  { x = 0, y = 0, scale = 1, selected, fontSize, onMove, onResize, onSelect, resizeLabel = 'Resize', className, style, children, ...rest },
+  { x = 0, y = 0, scale = 1, selected, fontSize, shape, width, height, bounds, onMove, onResize, onSelect, resizeLabel = 'Resize', className, style, children, ...rest },
   ref,
 ) {
   const el = useRef<HTMLDivElement | null>(null);
-  const handlers = useRef({ onMove, onResize, onSelect });
-  handlers.current = { onMove, onResize, onSelect };
+  const handlers = useRef({ onMove, onResize, onSelect, bounds });
+  handlers.current = { onMove, onResize, onSelect, bounds };
   useImperativeHandle(ref, () => el.current as HTMLDivElement);
   useIsoLayoutEffect(() => {
     if (!el.current) return;
     return pane(el.current, {
       selected: selected ?? false,
+      // Read on every move, so a new bounds prop takes effect without mounting it again.
+      get bounds() {
+        const b = handlers.current.bounds;
+        return typeof b === 'string' || !b ? undefined : b;
+      },
       onMove: (a, b) => handlers.current.onMove?.(a, b),
       onResize: (s) => handlers.current.onResize?.(s),
       onSelect: (s) => handlers.current.onSelect?.(s),
@@ -96,6 +111,13 @@ export const Pane = forwardRef<HTMLDivElement, PaneProps>(function Pane(
   useEffect(() => {
     if (el.current && selected !== undefined) selectPane(el.current, selected);
   }, [selected]);
+  const sized = width !== undefined || height !== undefined;
+  const vars = {
+    ...(fontSize ? { '--lg-pane-size': `${fontSize}px` } : {}),
+    ...(width !== undefined ? { '--lg-pane-w': `${width}px` } : {}),
+    ...(height !== undefined ? { '--lg-pane-h': `${height}px` } : {}),
+  };
+  const empty = children === undefined || children === null || children === false;
   return (
     <div
       ref={el}
@@ -103,11 +125,14 @@ export const Pane = forwardRef<HTMLDivElement, PaneProps>(function Pane(
       data-glass-group="clear"
       data-glass-merge="16"
       data-glass-runny="0"
-      style={{ left: x, top: y, '--lg-scale': scale, ...(fontSize ? { '--lg-pane-size': `${fontSize}px` } : {}), ...style } as CSSProperties}
+      data-shape={shape && shape !== 'rounded' ? shape : undefined}
+      data-sized={sized ? '' : undefined}
+      data-pane-bounds={typeof bounds === 'string' ? bounds : undefined}
+      style={{ left: x, top: y, '--lg-scale': scale, ...vars, ...style } as CSSProperties}
       {...rest}
     >
-      <span className="lg-pane-glass" data-glass="clear" data-glass-radius="20" />
-      <div className="lg-pane-body">{children}</div>
+      <span className="lg-pane-glass" data-glass="clear" />
+      {empty ? null : <div className="lg-pane-body">{children}</div>}
       <span className="lg-pane-joint" data-glass="clear" />
       <button type="button" className="lg-pane-corner" data-glass="" data-glass-solo="" data-glass-pale="" aria-label={resizeLabel}>
         <Icon name="resize" size={18} />

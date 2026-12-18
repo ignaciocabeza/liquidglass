@@ -1,7 +1,7 @@
 // One WebGL context for the whole page. Browsers allow only a handful of live
 // WebGL contexts, so every glass surface draws through this one, offscreen,
 // and copies the result into its own 2D canvas.
-import { GLASS, GROUND, KINDS, type Kind, MOST, REACH, VERTEX } from './shaders.ts';
+import { COPY, GLASS, GROUND, KINDS, type Kind, MEDIA, MOST, REACH, VERTEX } from './shaders.ts';
 import { blurInto } from './blur.ts';
 
 /** A box by its centre and half sizes, in CSS pixels. Half sizes at or below 0 mean "not there". */
@@ -39,6 +39,18 @@ export interface Island {
    */
   glyph?: { canvas: HTMLCanvasElement; version: number; x: number; y: number; w: number; h: number; spread: number };
 }
+/** A live picture (a playing video, a live canvas) that reaches the GPU itself, at full sharpness. */
+export interface Media {
+  source: HTMLVideoElement | HTMLCanvasElement;
+  /** Where the picture is drawn, x, y, w, h in CSS pixels (bigger than its outline when it covers). */
+  rect: readonly [number, number, number, number];
+  /** Its outline, x, y, w, h in CSS pixels, and how round its corners are. */
+  clip: readonly [number, number, number, number];
+  radius: number;
+  alpha: number;
+  /** It has a new frame to send this time. */
+  fresh: boolean;
+}
 export type RGB = readonly [number, number, number];
 export interface Theme {
   ground: readonly [RGB, RGB, RGB];
@@ -69,6 +81,8 @@ export interface Frame {
   layerChanged: boolean;
   /** Only these rectangles of the layer changed (device pixels), or null/undefined for all of it. */
   layerDirty?: readonly (readonly [number, number, number, number])[] | null;
+  /** Live pictures laid over the layer on the GPU (the layer leaves them out). */
+  media?: readonly Media[];
   /** A picture behind the whole page, seen through this surface: its address, where the surface is on the screen, and the screen's size, in CSS pixels. */
   backdrop?: {
     url: string;
@@ -134,6 +148,13 @@ const NAMES = [
   'SOLIDC',
   'CONTRAST',
   'EDGE',
+  // COPY and MEDIA (live pictures laid over the layer).
+  'src',
+  'CS',
+  'RECT',
+  'CLIP',
+  'CR',
+  'ALPHA',
 ] as const;
 type Uniforms = Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
 
@@ -175,7 +196,15 @@ export class Renderer {
   private gl!: WebGLRenderingContext;
   private ground!: Program;
   private glass!: Program;
+  private copy!: Program;
+  private media!: Program;
   private readonly layers = new Map<object, WebGLTexture>();
+  /** Each surface's layer with its live pictures laid over it (see Frame.media), and what it last held. */
+  private readonly combined = new Map<object, { texture: WebGLTexture; buffer: WebGLFramebuffer; w: number; h: number; key: string }>();
+  /** Each live picture's own texture, and the size it was last sent at. */
+  private sources = new WeakMap<HTMLVideoElement | HTMLCanvasElement, { texture: WebGLTexture; w: number; h: number }>();
+  /** Live pictures the browser refused (cross-origin without CORS), so the warning shows once each. */
+  private refused = new WeakSet<object>();
   /** The size each surface's layer texture was last uploaded at, so a part of it can be replaced. */
   private readonly layerSizes = new Map<object, string>();
   /** A small canvas for uploading part of a layer (WebGL 1 uploads whole sources). */
@@ -193,6 +222,8 @@ export class Renderer {
   private backdropNow: { width: number; height: number } | null = null;
   /** While drawing just a part of a surface: that part, as a WebGL scissor box. */
   private clip: [number, number, number, number] | null = null;
+  /** A group held more drops than one island can draw: warned once. */
+  private overfull = false;
   /** A tiny copy of each backdrop picture's pixels, for reading its colour on the CPU. */
   private readonly thumbs = new Map<string, { data: Uint8ClampedArray; width: number; height: number } | null>();
   lost = false;
@@ -231,6 +262,8 @@ export class Renderer {
       this.lost = false;
       this.layers.clear();
       this.layerSizes.clear();
+      this.combined.clear();
+      this.sources = new WeakMap();
       this.glyphs = new WeakMap();
       for (const b of this.backdrops.values()) b.texture = null;
       this.start();
@@ -326,6 +359,8 @@ export class Renderer {
     const { gl } = this;
     this.ground = this.build(GROUND);
     this.glass = this.build(GLASS);
+    this.copy = this.build(COPY);
+    this.media = this.build(MEDIA);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -372,6 +407,119 @@ export class Renderer {
     if (t && !this.lost) this.gl.deleteTexture(t);
     this.layers.delete(owner);
     this.layerSizes.delete(owner);
+    const c = this.combined.get(owner);
+    if (c && !this.lost) {
+      this.gl.deleteTexture(c.texture);
+      this.gl.deleteFramebuffer(c.buffer);
+    }
+    this.combined.delete(owner);
+  }
+
+  /**
+   * Lays a surface's live pictures over its painted layer, at full sharpness, into one texture the
+   * glass then bends (each picture reaches the GPU itself, only when it has a new frame). Returns that
+   * texture, or null to use the layer as it is. Leaves texture unit 0 bound to what it returns.
+   */
+  private combine(owner: object, layer: WebGLTexture, layerSent: boolean, frame: Frame, W: number, H: number): WebGLTexture | null {
+    const { gl } = this;
+    const media = frame.media ?? [];
+    if (!media.length || !frame.layer) return null;
+    let sent = layerSent;
+    for (const m of media) if (this.send(m)) sent = true;
+    let c = this.combined.get(owner);
+    if (!c || c.w !== W || c.h !== H) {
+      if (c) {
+        gl.deleteTexture(c.texture);
+        gl.deleteFramebuffer(c.buffer);
+      }
+      const texture = this.texture();
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      const buffer = gl.createFramebuffer();
+      if (!buffer) return null;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!ok) {
+        gl.deleteTexture(texture);
+        gl.deleteFramebuffer(buffer);
+        return null;
+      }
+      c = { texture, buffer, w: W, h: H, key: '' };
+      this.combined.set(owner, c);
+      sent = true;
+    }
+    const key = media.map((m) => [...m.rect, ...m.clip, m.radius, m.alpha].map((v) => Math.round(v * 100)).join(',')).join(';');
+    if (sent || key !== c.key) {
+      c.key = key;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, c.buffer);
+      gl.viewport(0, 0, W, H);
+      gl.disable(gl.SCISSOR_TEST);
+      // The layer as it is...
+      gl.disable(gl.BLEND);
+      // biome-ignore lint/correctness/useHookAtTopLevel: a WebGL call, not a React hook
+      gl.useProgram(this.copy.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, layer);
+      gl.uniform1i(this.copy.at.src, 0);
+      gl.uniform2f(this.copy.at.CS, W, H);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // ...and each live picture over it.
+      gl.enable(gl.BLEND);
+      // biome-ignore lint/correctness/useHookAtTopLevel: a WebGL call, not a React hook
+      gl.useProgram(this.media.program);
+      const { at } = this.media;
+      gl.uniform1i(at.src, 0);
+      gl.uniform1f(at.S, frame.scale);
+      for (const m of media) {
+        const s = this.sources.get(m.source);
+        if (!s) continue;
+        gl.bindTexture(gl.TEXTURE_2D, s.texture);
+        gl.uniform4f(at.RECT, ...m.rect);
+        gl.uniform4f(at.CLIP, ...m.clip);
+        gl.uniform1f(at.CR, m.radius);
+        gl.uniform1f(at.ALPHA, m.alpha);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, c.texture);
+    return c.texture;
+  }
+
+  /** Sends a live picture's new frame to its texture. True when it sent one. */
+  private send(m: Media): boolean {
+    const { gl } = this;
+    const el = m.source;
+    const [w, h] = el instanceof HTMLVideoElement ? [el.videoWidth, el.videoHeight] : [el.width, el.height];
+    // A video that has no frame yet (still loading) has nothing to send.
+    if (!w || !h || (el instanceof HTMLVideoElement && el.readyState < 2)) return false;
+    let s = this.sources.get(el);
+    if (s && !m.fresh && s.w === w && s.h === h) return false;
+    if (this.refused.has(el)) return false;
+    if (!s) {
+      s = { texture: this.texture(), w: 0, h: 0 };
+      this.sources.set(el, s);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, s.texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    try {
+      if (s.w === w && s.h === h) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, el);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+      s.w = w;
+      s.h = h;
+    } catch (err) {
+      // A cross-origin video without CORS: WebGL refuses it. The glass is drawn without it.
+      this.refused.add(el);
+      this.sources.delete(el);
+      gl.deleteTexture(s.texture);
+      console.warn('[liquidglass] a live picture could not be sent to the GPU (cross-origin video without CORS?)', err);
+      return false;
+    }
+    return true;
   }
 
   /** Draws a frame for `owner` and copies it into `target`, which is sized to match. */
@@ -408,7 +556,8 @@ export class Renderer {
     }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, layer);
-    if (frame.layer && (frame.layerChanged || fresh) && frame.layer.width && frame.layer.height) {
+    const layerSent = Boolean(frame.layer && (frame.layerChanged || fresh) && frame.layer.width && frame.layer.height);
+    if (frame.layer && layerSent) {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       try {
         const size = `${frame.layer.width}x${frame.layer.height}`;
@@ -439,6 +588,9 @@ export class Renderer {
         }
       }
     }
+    // Live pictures laid over the layer, sharp: the glass then reads that instead of the layer alone.
+    const ground = this.combine(owner, layer, layerSent, frame, W, H) ?? layer;
+    gl.viewport(0, 0, W, H);
 
     // The page backdrop, on texture unit 1 (the surface's own layer is on 0).
     const backdrop = frame.backdrop ? this.backdrop(frame.backdrop.url, frame.backdrop.blur, frame.backdrop.viewport) : null;
@@ -452,7 +604,7 @@ export class Renderer {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, backdrop.texture);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, layer);
+      gl.bindTexture(gl.TEXTURE_2D, ground);
     }
 
     gl.disable(gl.BLEND);
@@ -528,7 +680,12 @@ export class Renderer {
     const { gl, boxes, looks } = this;
     const { at } = this.glass;
     const { scale, height } = frame;
-    const here = drops.filter((d) => d.w > 0.5 && d.h > 0.5).slice(0, MOST);
+    const shown = drops.filter((d) => d.w > 0.5 && d.h > 0.5);
+    if (shown.length > MOST && !this.overfull) {
+      this.overfull = true;
+      console.warn(`[liquidglass] a group has ${shown.length} drops; only ${MOST} are drawn. Split it into smaller groups.`);
+    }
+    const here = shown.length > MOST ? shown.slice(0, MOST) : shown;
     if (!here.length) return;
     if (kind === 'text') {
       if (!glyph) return;

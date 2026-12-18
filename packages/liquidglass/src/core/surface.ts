@@ -18,7 +18,7 @@
 //   data-glass-paint                             painted on the ground, under the glass
 //   data-glass-tray                              a soft white plate on the ground
 import { parseColor, parseColorAlpha } from './color.ts';
-import { type Box, type Drop, type Frame, type Island, LIGHT, Renderer, type RGB, type Theme } from './renderer.ts';
+import { type Box, type Drop, type Frame, type Island, LIGHT, type Media, Renderer, type RGB, type Theme } from './renderer.ts';
 import { type Kind, REACH } from './shaders.ts';
 import { type Body, chase, ease, resting, SPRINGS, type Spring, still, stretched } from './springs.ts';
 import { blurInto } from './blur.ts';
@@ -40,6 +40,38 @@ export interface SurfaceOptions {
   maxScale?: number;
   /** Snap instead of spring. Defaults to the reader's prefers-reduced-motion. */
   reducedMotion?: boolean;
+}
+
+/**
+ * Glass an app draws itself, with no element under it (see Surface.draw): bars on a chart, a lens over
+ * a canvas, a pool on an empty screen. In CSS pixels from the surface's top left corner, as it shows.
+ */
+export interface GlassShape {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Its corners. Default: half its shorter side, a pill. */
+  radius?: number;
+  /** How it bends what is behind it. Default 'glass'. */
+  kind?: Exclude<Kind, 'text'>;
+  /**
+   * Shapes with the same group name run together like one liquid; a group element (data-glass-group)
+   * makes it part of that group's glass.
+   */
+  group?: string | HTMLElement;
+  /** How readily it runs together with its group, in px. Default 10. */
+  merge?: number;
+  /** 0 to 1: filled with the accent colour. */
+  fill?: number;
+  /** 0 to 1: filled with the danger colour. */
+  red?: number;
+  /** Milkier, to stand out on a busy picture. */
+  pale?: boolean;
+  /** 0 to 1: how far it has materialized. Default 1. */
+  level?: number;
+  /** Enlarges what is under its middle, like a lens. */
+  magnify?: boolean;
 }
 
 const GONE = -30;
@@ -194,6 +226,15 @@ const prefers = (query: string): boolean => typeof matchMedia === 'function' && 
 /** Every live surface, so a theme change can reach them all. */
 const live = new Set<Surface>();
 const awake = new Set<Surface>();
+/** Who waits for each surface to come to rest (settled()). */
+const waiting = new WeakMap<Surface, (() => void)[]>();
+/** A surface stopped moving: tell the page (lg-rest) and whoever waits. */
+function rested(s: Surface): void {
+  const list = waiting.get(s);
+  waiting.delete(s);
+  for (const resolve of list ?? []) resolve();
+  s.host.dispatchEvent(new CustomEvent('lg-rest', { bubbles: true }));
+}
 let frameId = 0;
 let last = 0;
 function tick(now: number): void {
@@ -208,7 +249,12 @@ function tick(now: number): void {
       } catch (err) {
         console.error('[liquidglass] a surface failed to draw', err);
       }
-      if (!moving) awake.delete(s);
+      if (!moving) {
+        awake.delete(s);
+        // Asleep without a frame drawn (taken off the page, no size): nothing will move, so nobody waits.
+        for (const resolve of waiting.get(s) ?? []) resolve();
+        waiting.delete(s);
+      }
     }
   } finally {
     frameId = awake.size ? requestAnimationFrame(tick) : 0;
@@ -285,6 +331,8 @@ export class Surface {
   private layer: HTMLCanvasElement | null = null;
   /** Rectangles of the layer redrawn since it was last uploaded (device pixels), or null for all of it. */
   private layerDirty: [number, number, number, number][] | null = null;
+  /** Live video and canvases sent to the GPU themselves this frame (see liveMedia). */
+  private media: (Media & { paint: Paint })[] = [];
   private layerKey = '';
   /** Each picture's part of the key, and what it covered, when the layer was last drawn. */
   private layerParts: string[] = [];
@@ -312,6 +360,12 @@ export class Surface {
   private pressed: Piece | null = null;
   /** Light from within after a press: where, when it started (ms), when the press ended (ms, or null). */
   private glow: { x: number; y: number; t0: number; up: number | null } | null = null;
+  /** The glass has stopped moving since it last moved (see settled()). */
+  private atRest = false;
+  /** What the app draws itself each frame (draw()). */
+  private readonly drawers = new Set<() => readonly GlassShape[] | null | undefined>();
+  /** Effects an app can turn off in CSS: --lg-lean: none, --lg-glow: none, --lg-ink-flip: none. */
+  private effects = { lean: true, glow: true, ink: true };
   /** Where the pointer is over the surface, in its coordinates, or null. */
   private pointer: { x: number; y: number } | null = null;
   /** The light's angle now: it turns toward the pointer while you use the glass. */
@@ -390,7 +444,11 @@ export class Surface {
           if (before === now) continue;
           // Only where or how big it is changed (a playhead's left): measuring catches that, and reading
           // every element's styles again would make the browser recalculate them each frame.
-          if (!onlyPlace(before, now)) looks = true;
+          if (!onlyPlace(before, now)) {
+            looks = true;
+            // Its own custom properties (--lg-milk, --lg-lean…) changed.
+            if (r.target === host) this.readTheme();
+          }
           wake = true;
           continue;
         }
@@ -433,7 +491,7 @@ export class Surface {
       if (piece && this.canPress(el)) {
         this.pressed = piece;
         this.point(e);
-        if (this.pointer) this.glow = { ...this.pointer, t0: performance.now(), up: null };
+        if (this.pointer && this.effects.glow) this.glow = { ...this.pointer, t0: performance.now(), up: null };
         this.wake();
       }
     });
@@ -518,8 +576,42 @@ export class Surface {
     }
   }
 
+  /**
+   * Adds glass the app draws itself: `shapes` is called on every frame and returns where the glass is
+   * now. Call wake() after changing what it returns, or on every frame while it moves. Returns a
+   * function that removes it.
+   */
+  draw(shapes: () => readonly GlassShape[] | null | undefined): () => void {
+    this.drawers.add(shapes);
+    this.wake();
+    return () => {
+      this.drawers.delete(shapes);
+      this.wake();
+    };
+  }
+
+  /**
+   * Resolves once nothing on the surface moves: every drop has come to rest and nothing plays.
+   * The surface also fires `lg-rest` each time it comes to rest. Handy before a screenshot.
+   */
+  settled(): Promise<void> {
+    return new Promise((resolve) => {
+      // A frame later, so a change made just now has woken the surface first.
+      const check = (): void => {
+        if (!awake.has(this) || this.atRest) return resolve();
+        const list = waiting.get(this) ?? [];
+        list.push(resolve);
+        waiting.set(this, list);
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(check);
+      else check();
+    });
+  }
+
   destroy(): void {
     awake.delete(this);
+    for (const resolve of waiting.get(this) ?? []) resolve();
+    waiting.delete(this);
     tilted.delete(this);
     live.delete(this);
     for (const off of this.cleanup) off();
@@ -566,6 +658,8 @@ export class Surface {
     this.backdropVeil = parseColorAlpha(css.getPropertyValue('--lg-backdrop-veil'));
     const milk = css.getPropertyValue('--lg-milk').trim();
     this.theme.milk = milk === '' || milk === 'auto' ? -1 : clamp(num(milk, 1), 0, 1);
+    const is = (name: string, word: string): boolean => css.getPropertyValue(name).trim() === word;
+    this.effects = { lean: !is('--lg-lean', 'none'), glow: !is('--lg-glow', 'none'), ink: !is('--lg-ink-flip', 'none') };
     this.theme.solid = prefers('(prefers-reduced-transparency: reduce)') ? 1 : 0;
     this.theme.solidColor = (light ? avg.map((c) => c + (1 - c) * 0.72) : avg.map((c) => c * 0.82 + 0.05)) as unknown as RGB;
     this.theme.contrast = prefers('(prefers-contrast: more)') ? 1 : 0;
@@ -575,6 +669,14 @@ export class Surface {
   private scan(): void {
     const els = [...this.host.querySelectorAll<HTMLElement>('[data-glass]')].filter((el) => this.mine(el));
     const old = new Map(this.pieces.map((p) => [p.el, p]));
+    // data-glass-key: a new element takes over the drop of one that left with the same key, so the
+    // glass flows to its new place instead of melting there and growing here (like view transitions).
+    const staying = new Set(els);
+    const leaving = new Map<string, Piece>();
+    for (const p of this.pieces) {
+      const key = p.el.getAttribute('data-glass-key');
+      if (key && p.body && !staying.has(p.el)) leaving.set(key, p);
+    }
     const counts = new Map<HTMLElement, number>();
     const next: Piece[] = [];
     for (const el of els) {
@@ -589,6 +691,32 @@ export class Surface {
         had.removed = false;
         next.push(had);
         old.delete(el);
+        continue;
+      }
+      const key = el.getAttribute('data-glass-key');
+      const heir = key ? leaving.get(key) : undefined;
+      if (heir) {
+        leaving.delete(key as string);
+        old.delete(heir.el);
+        if (!heir.removed && heir.el.isConnected) this.clearStyle(heir.el);
+        next.push({
+          ...heir,
+          el,
+          group,
+          index,
+          removed: false,
+          steady: null,
+          ink: null,
+          inkLight: undefined,
+          font: undefined,
+          glyph: undefined,
+          scroller: undefined,
+          scrolled: undefined,
+          tx: 0,
+          ty: 0,
+          written: '',
+          lit: false,
+        });
         continue;
       }
       const zero = { x: 0, y: 0, w: GONE, h: GONE };
@@ -759,6 +887,13 @@ export class Surface {
    * dark ground, dark ink over light. Big glass (menus, sidebars) keeps its tone's ink.
    */
   private inks(): void {
+    if (!this.effects.ink) {
+      for (const p of this.pieces) {
+        if (p.ink) p.el.removeAttribute('data-lg-ink');
+        p.ink = null;
+      }
+      return;
+    }
     const now = performance.now();
     if (now - this.inkAt < 300) return;
     this.inkAt = now;
@@ -809,7 +944,7 @@ export class Surface {
   /** Turns the light toward the pointer while you use the glass (pointing at or pressing it), then back. */
   private turnLight(dt: number, calm: boolean): boolean {
     const rest = Math.atan2(LIGHT[1], LIGHT[0]);
-    const using = this.pointer && (this.hover || this.pressed) && !calm;
+    const using = this.pointer && (this.hover || this.pressed) && !calm && this.effects.lean;
     // With data-glass-tilt the light also follows how the device is held.
     const leaning = !calm && tilt && tilted.has(this) ? clamp(tilt.x / 60, -1, 1) * 0.6 + clamp(tilt.y / 90, -1, 1) * 0.2 : 0;
     const want = using && this.pointer ? rest + clamp(this.pointer.x / this.width - 0.5, -0.5, 0.5) * 1.1 + clamp(this.pointer.y / this.height - 0.5, -0.5, 0.5) * 0.4 : rest + leaning;
@@ -819,7 +954,7 @@ export class Surface {
   }
 
   private lean(e: PointerEvent): void {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || !this.effects.lean) return;
     const el = (e.target as Element).closest<HTMLElement>('[data-glass]');
     const piece = el && this.canPress(el) ? this.pieces.find((p) => p.el === el) : undefined;
     if (!piece) {
@@ -895,12 +1030,17 @@ export class Surface {
     if (this.glow) moving = true;
     if (moving && !jump) this.clock += ms / 1000;
     const live = this.paintLayer();
-    if (live) moving = true;
     this.write();
-    this.draw();
+    this.render();
     this.first = false;
-    if (this.pace(moving)) moving = true;
-    return moving;
+    if (this.pace(moving || live)) moving = true;
+    // At rest: the glass has stopped moving, even while a video under it plays on.
+    if (moving) this.atRest = false;
+    else if (!this.atRest) {
+      this.atRest = true;
+      rested(this);
+    }
+    return moving || live;
   }
 
   /** The nearest ancestor inside this surface that scrolls, or null. */
@@ -1115,20 +1255,27 @@ export class Surface {
   private paintLayer(): boolean {
     if (!this.paints.length) {
       this.layer = null;
+      this.media = [];
       return false;
     }
+    // Live video and canvases reach the GPU themselves, sharp, each new frame only (Frame.media): the
+    // layer has just their shadow and backing, and changes only when they move.
+    this.media = this.liveMedia();
+    const onGpu = new Set(this.media.map((m) => m.paint));
+    for (const p of onGpu) this.repainted.delete(p);
     // While pictures spring, their layer is drawn and uploaded at 1x (a quarter of
     // the pixels on a 2x screen): motion hides the softness, and it is drawn sharp
     // again the moment they come to rest (the scale is part of the key).
-    // Moving or live pictures (a playing video) are drawn at 1x at most: motion hides the softness.
-    const scale = this.paintsMoving || this.paints.some((p) => isLive(p.el)) ? Math.min(1, this.scale()) : this.scale();
+    // Other live pictures (painted on the layer each frame) are drawn at 1x at most too.
+    const scale = this.paintsMoving || this.paints.some((p) => isLive(p.el) && !onGpu.has(p)) ? Math.min(1, this.scale()) : this.scale();
     let live = false;
     const parts: string[] = [];
     const boxes: ([number, number, number, number] | null)[] = [];
     for (const p of this.paints) {
       if (isLive(p.el)) live = true;
       const b = p.body;
-      parts.push(b ? `${b.x.toFixed(1)},${b.y.toFixed(1)},${b.w.toFixed(1)},${b.h.toFixed(1)},${p.level.toFixed(3)}` : '-');
+      // Whether it is on the GPU is part of it: a video that pauses is painted on the layer again.
+      parts.push(b ? `${b.x.toFixed(1)},${b.y.toFixed(1)},${b.w.toFixed(1)},${b.h.toFixed(1)},${p.level.toFixed(3)},${onGpu.has(p) ? 1 : 0}` : '-');
       // What it covers on the layer, its shadow included (in CSS pixels).
       const m = p.shadow ? 40 : 2;
       boxes.push(b && p.level >= 0.01 ? [b.x - b.w - m, b.y - b.h - m, b.w * 2 + m * 2, b.h * 2 + m * 2] : null);
@@ -1138,7 +1285,7 @@ export class Surface {
     const named = this.repainted.size > 0;
     // Live pictures with something new to send: a video only when it has shown a new frame (it plays at
     // 24 or 30 a second, the screen draws 60), a canvas its app repaints only when it says so.
-    const sending = this.paints.map((p) => this.sendsNow(p));
+    const sending = this.paints.map((p) => !onGpu.has(p) && this.sendsNow(p));
     if (!sending.includes(true) && !named && key === this.layerKey && this.layer) return live;
     const before = this.layerKey.startsWith(`${base}|`) && Boolean(this.layer) ? this.layerParts : null;
     this.layerKey = key;
@@ -1187,6 +1334,40 @@ export class Surface {
     for (const p of this.paints) this.drawPaint(ctx, p, scale, true);
     this.layerChanged = true;
     return live;
+  }
+
+  /** The live video and canvases that reach the GPU themselves this frame, where they are drawn. */
+  private liveMedia(): (Media & { paint: Paint })[] {
+    const list: (Media & { paint: Paint })[] = [];
+    for (const p of this.paints) {
+      const el = p.el;
+      if (p.tray || !isLive(el) || !(el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement)) continue;
+      const fresh = this.sendsNow(p) || this.repainted.has(p);
+      p.freshFrame = false;
+      const b = p.body;
+      const source = this.sourceOf(el);
+      if (!b || !source || b.w <= 0.5 || b.h <= 0.5 || p.level < 0.01) continue;
+      const w = b.w * 2;
+      const h = b.h * 2;
+      const [iw, ih] = source.size;
+      let dw = w;
+      let dh = h;
+      if (p.fit === 'cover' || p.fit === 'contain') {
+        const k = p.fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+        dw = iw * k;
+        dh = ih * k;
+      }
+      list.push({
+        paint: p,
+        source: el,
+        rect: [b.x - dw / 2, b.y - dh / 2, dw, dh],
+        clip: [b.x - b.w, b.y - b.h, w, h],
+        radius: Math.min(p.radius, b.w, b.h),
+        alpha: p.alpha * p.level,
+        fresh,
+      });
+    }
+    return list;
   }
 
   /** Whether a live picture has something new to send this frame (see paintLayer). */
@@ -1268,7 +1449,8 @@ export class Surface {
       return;
     }
     ctx.globalAlpha = p.alpha * p.level;
-    const source = this.sourceOf(p.el);
+    // A live picture on the GPU is laid over the layer there: here it leaves its shadow and backing.
+    const source = this.media.some((m) => m.paint === p) ? null : this.sourceOf(p.el);
     if (p.shadow && full) {
       ctx.save();
       const [sr, sg, sb] = this.theme.shadow;
@@ -1456,10 +1638,46 @@ export class Surface {
         list.push({ kind, merge: 1, drops: [drop] });
       }
     }
+    // Glass the app draws itself (draw()).
+    const named = new Map<string, Island & { drops: Drop[] }>();
+    for (const drawer of this.drawers) {
+      let shapes: readonly GlassShape[] | null | undefined;
+      try {
+        shapes = drawer();
+      } catch (err) {
+        console.error('[liquidglass] a draw() callback failed', err);
+        continue;
+      }
+      for (const s of shapes ?? []) {
+        if (!(s.width > 0 && s.height > 0)) continue;
+        const drop: Drop = {
+          x: s.x + s.width / 2,
+          y: s.y + s.height / 2,
+          w: s.width / 2,
+          h: s.height / 2,
+          r: s.radius ?? Math.min(s.width, s.height) / 2,
+          fill: s.fill ?? 0,
+          red: s.red ?? 0,
+          pale: s.pale ?? false,
+          level: s.level ?? 1,
+          magnify: s.magnify ?? false,
+        };
+        const kind = s.kind && KIND_NAMES.includes(s.kind) ? s.kind : 'glass';
+        const joined = s.group instanceof HTMLElement ? byGroup.get(s.group) : typeof s.group === 'string' ? named.get(s.group) : undefined;
+        if (joined) {
+          joined.drops.push(drop);
+          continue;
+        }
+        const island = { kind, merge: s.merge ?? (s.group ? 10 : 1), drops: [drop] };
+        if (s.group instanceof HTMLElement) byGroup.set(s.group, island);
+        else if (typeof s.group === 'string') named.set(s.group, island);
+        list.push(island);
+      }
+    }
     return list;
   }
 
-  private draw(): void {
+  private render(): void {
     let backdrop: Frame['backdrop'] = null;
     // Until its backdrop picture has loaded, the surface shows its plain CSS look (frosted pills on the
     // same photo), not glass on nothing.
@@ -1491,6 +1709,7 @@ export class Surface {
       layer: this.layer,
       layerChanged: this.layerChanged,
       layerDirty: this.layerDirty,
+      media: this.media,
       islands,
       backdrop,
       light,
@@ -1560,6 +1779,12 @@ export class Surface {
       // A picture under the glass changed there: what refracts it, a reach around, is drawn again.
       const k = this.layerScale || 1;
       for (const [x, y, w, h] of this.layerDirty) rects.push([x / k - REACH, y / k - REACH, w / k + REACH * 2, h / k + REACH * 2]);
+    }
+    // A live picture on the GPU showed a new frame: what bends it is drawn again.
+    for (const m of this.media) {
+      if (!m.fresh) continue;
+      const [x, y, w, h] = m.clip;
+      rects.push([x - REACH, y - REACH, w + REACH * 2, h + REACH * 2]);
     }
     if (!rects.length) return this.layerChanged ? null : 'none';
     let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];

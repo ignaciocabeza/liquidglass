@@ -2,6 +2,21 @@
 
 Notable changes to liquidglass. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- `surface.draw(() => shapes)`: glass the app draws itself, with no element under it (bars on a chart, a lens over a canvas). Shapes can run together in a named group or join an element group.
+- `data-glass-key`: a new element with the same key takes over the old one's drop, so the glass flows to its new place.
+- `surface.settled()` and the `lg-rest` event: the glass has come to rest (handy before a screenshot).
+- `--lg-lean: none`, `--lg-glow: none` and `--lg-ink-flip: none` turn off the lean toward the mouse, the light from within on a press, and labels flipping their ink.
+- `Pane`: `shape` (`circle`, `square`), `width`/`height` for an empty pane, and `bounds` to keep it on a picture (`pane(el, { bounds })`, `data-pane-bounds`).
+
+### Changed
+
+- A playing video, or a canvas marked live, is sent to the GPU itself, at full sharpness, only when it shows a new frame, instead of being drawn at 1x through the painted layer.
+- A group draws up to 16 drops (was 12), and warns instead of dropping the rest silently.
+
 ## 0.1.0 - 2026-12-18
 
 The first release.

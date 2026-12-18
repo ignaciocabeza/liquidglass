@@ -394,7 +394,7 @@ export const DOCS: Doc[] = [
       { name: 'as', type: "'img' | 'video' | 'canvas'", default: "'img'", description: 'The element.' },
       { name: 'shadow', type: 'boolean', default: 'true', description: 'A soft shadow under it.' },
       { name: 'spring', type: 'boolean', default: 'true', description: 'Springs to a new size or place.' },
-      { name: 'live', type: 'boolean', description: 'For a canvas: paints it again every frame.' },
+      { name: 'live', type: 'boolean', description: 'For a canvas: sends it to the GPU again every frame (a playing video does so by itself), at full sharpness.' },
     ],
     also: ['Tray'],
   },
@@ -409,6 +409,9 @@ export const DOCS: Doc[] = [
       { name: 'scale', type: 'number', default: '1', description: 'Size of what is inside; the corner drop changes it.' },
       { name: 'selected', type: 'boolean', description: 'Shows the glass.' },
       { name: 'fontSize', type: 'number', default: '30', description: 'The content’s font size at scale 1.' },
+      { name: 'shape', type: `'rounded' | 'circle' | 'square'`, default: `'rounded'`, description: 'The shape of its glass, to follow what it frames.' },
+      { name: 'width / height', type: 'number', description: 'A set size at scale 1, for an empty pane over something your app draws.' },
+      { name: 'bounds', type: 'element | selector | () => area', description: 'Where it can be dragged (Astro: a selector). Default: its positioned parent.' },
       { name: 'onMove / onResize / onSelect', type: 'functions', description: 'React. Astro fires lg-move, lg-resize, lg-select.' },
     ],
     events: [
