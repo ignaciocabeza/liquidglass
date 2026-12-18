@@ -1,0 +1,2008 @@
+/* liquidglass: the look of the liquid glass components.
+   The glass itself is drawn by WebGL under each surface (Surface); this
+   sheet styles the real elements on top of it, and gives every component a
+   plain frosted look where WebGL is missing or before scripts run. */
+
+/* ---------- tokens ----------
+   Set once for the page; surfaces inherit them, so a theme set on the page (or
+   on any ancestor) reaches every surface. .lg-root starts a fresh set (dialogs and
+   notices use it to keep their own look). */
+:root,
+.lg-root {
+  --lg-ink: #10202c;
+  --lg-ink-soft: #43525e;
+  --lg-accent: #095c99;
+  --lg-accent-hi: #1a6fae;
+  --lg-danger: #c22b1c;
+  --lg-thread: #2678b5;
+  --lg-shadow: #245e91;
+  --lg-yellow: #ffd84d;
+  --lg-ground-1: #e3eff7;
+  --lg-ground-2: #bed8ea;
+  --lg-ground-3: #8fb6d2;
+  /* How milky the glass is: auto follows how light the ground behind it is (like Apple's regular
+     glass: lighter over light, darker over dark); or a number from 0 (clear) to 1 (milky). */
+  --lg-milk: auto;
+  /* A picture behind the whole page (url(…)), which every surface without its own tone shows and bends
+     at its place on the screen. none: each surface draws its own ground. */
+  --lg-backdrop: none;
+  /* Frosted backdrop: blur it (px) and tint it (a colour with alpha), like a sidebar over a wallpaper. */
+  --lg-backdrop-blur: 0;
+  --lg-backdrop-veil: transparent;
+  --lg-page: #f4f7f9;
+  --lg-font: "M PLUS Rounded 1c", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --lg-size: 56px;
+  --lg-gap: 12px;
+  --lg-radius-clip: 10px;
+  --lg-radius-pane: 20px;
+  --lg-radius-panel: 22px;
+  --lg-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --lg-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --lg-glass-fallback: rgb(240 248 252 / 0.88);
+  --lg-glass-edge: inset 0 0 0 1.5px #fff, 0 3px 10px rgb(14 60 100 / 0.22);
+}
+/* Ready-made grounds. Set data-tone on a surface (or on any element with class lg-tone, for what is
+   around a surface), or set the --lg-ground-* colours yourself.
+   Each tone carries its own text colours, so a tone reads the same on any page. */
+.lg-surface[data-tone="sky"],
+.lg-tone[data-tone="sky"] {
+  --lg-backdrop: none;
+  --lg-ground-1: #e3eff7;
+  --lg-ground-2: #bed8ea;
+  --lg-ground-3: #8fb6d2;
+  --lg-ink: #10202c;
+  --lg-ink-soft: #43525e;
+  --lg-accent: #095c99;
+  --lg-accent-hi: #1a6fae;
+  --lg-thread: #2678b5;
+  --lg-shadow: #245e91;
+}
+.lg-surface[data-tone="dusk"],
+.lg-tone[data-tone="dusk"] {
+  --lg-backdrop: none;
+  --lg-ink: #10202c;
+  --lg-ink-soft: #43525e;
+  --lg-ground-1: #f6dccb;
+  --lg-ground-2: #e2b9b4;
+  --lg-ground-3: #9d8fbb;
+  --lg-accent: #8a3d6b;
+  --lg-accent-hi: #a2507f;
+  --lg-thread: #a05582;
+  --lg-shadow: #5d3d66;
+}
+.lg-surface[data-tone="mint"],
+.lg-tone[data-tone="mint"] {
+  --lg-backdrop: none;
+  --lg-ink: #10202c;
+  --lg-ink-soft: #43525e;
+  --lg-ground-1: #e6f5ef;
+  --lg-ground-2: #bfe2d3;
+  --lg-ground-3: #84bea7;
+  --lg-accent: #17725a;
+  --lg-accent-hi: #23876c;
+  --lg-thread: #2b8b70;
+  --lg-shadow: #1d5c4b;
+}
+.lg-surface[data-tone="night"],
+.lg-tone[data-tone="night"] {
+  --lg-backdrop: none;
+  --lg-ground-1: #4a5b84;
+  --lg-ground-2: #2c3a5e;
+  --lg-ground-3: #17213b;
+  /* Light text on the dark glass; a deeper accent so white labels on it stay readable. */
+  --lg-ink: #eef3fb;
+  --lg-ink-soft: #b9c6dc;
+  --lg-scroll-thumb: #b4c3d8;
+  --lg-accent: #2b78bd;
+  --lg-accent-hi: #3d8fd6;
+  --lg-thread: #6aa8e0;
+  --lg-shadow: #050a18;
+}
+
+/* ---------- the surface ---------- */
+.lg-surface {
+  position: relative;
+  isolation: isolate;
+  color: var(--lg-ink);
+  font-family: var(--lg-font);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.4;
+  /* Until the glass draws (and without WebGL), the ground in CSS: the page backdrop (fixed, under its
+     veil) when there is one, else the gradient, so nothing changes colour when the glass takes over. */
+  background-color: var(--lg-ground-2);
+  background-image:
+    linear-gradient(var(--lg-backdrop-veil), var(--lg-backdrop-veil)),
+    var(--lg-backdrop),
+    linear-gradient(125deg, var(--lg-ground-1), var(--lg-ground-2) 50%, var(--lg-ground-3));
+  background-size: auto, cover, auto;
+  background-position: 0 0, center, 0 0;
+  background-attachment: scroll, fixed, scroll;
+  background-repeat: no-repeat;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Small glass flips its ink to suit the ground behind it (set by the surface). */
+.lg-surface [data-lg-ink="light"]:not(.lg-lit) {
+  --lg-ink: #f4f7fb;
+  --lg-ink-soft: #d6e0ea;
+  color: #f4f7fb;
+}
+.lg-surface [data-lg-ink="dark"]:not(.lg-lit) {
+  --lg-ink: #10202c;
+  --lg-ink-soft: #43525e;
+  color: #10202c;
+}
+/* When the window is in the background its glass recedes, as Apple's does (--lg-recede: none turns it off). */
+.lg-away .lg-canvas {
+  filter: var(--lg-recede, saturate(0.55) contrast(0.9) brightness(1.04));
+}
+.lg-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  border-radius: inherit;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: filter 0.35s;
+}
+.lg-surface :focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 2px;
+}
+/* What the glass paints on its ground is hidden as an element; what is inside it still shows. */
+.lg-live [data-glass-paint],
+.lg-live [data-glass-tray] {
+  visibility: hidden;
+}
+.lg-live [data-glass-paint] > * {
+  visibility: visible;
+}
+/* A drop that is gone leaves the layout; its label fades where the glass melts. */
+[data-glass-hidden]:not([data-glass-hidden="keep"]) {
+  position: absolute !important;
+  pointer-events: none;
+}
+[data-glass-hidden] {
+  pointer-events: none;
+}
+.lg-surface:not(.lg-live) [data-glass-hidden] {
+  display: none;
+}
+/* A filled drop turns its label white. */
+.lg-surface .lg-lit,
+.lg-surface .lg-lit:hover {
+  color: #fff;
+}
+
+/* ---------- buttons ---------- */
+.lg-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  place-content: center;
+  box-sizing: border-box;
+  height: var(--lg-size);
+  min-width: var(--lg-size);
+  margin: 0;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lg-button > * {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.lg-button svg {
+  flex: none;
+}
+.lg-button[data-shape="round"] {
+  width: var(--lg-size);
+  padding: 0;
+}
+.lg-button[data-size="sm"] {
+  --lg-size: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.lg-button[data-size="lg"] {
+  --lg-size: 64px;
+  padding: 0 30px;
+  font-size: 18px;
+}
+.lg-button[data-shape="round"][data-size] {
+  padding: 0;
+}
+.lg-button[aria-disabled="true"],
+.lg-button:disabled {
+  cursor: not-allowed;
+}
+.lg-button[aria-disabled="true"] > *,
+.lg-button:disabled > * {
+  opacity: 0.38;
+}
+.lg-button[data-weight="bold"] {
+  font-weight: 700;
+}
+
+/* Labels that take turns in one place: a confirm, a progress, play and pause. */
+[data-lg-when] {
+  transition:
+    opacity 0.25s,
+    filter 0.25s,
+    visibility 0.25s;
+}
+[data-lg-when]:not([data-on]):not([data-lg-when="on"]):not([data-lg-when="off"]),
+[aria-pressed="true"] > [data-lg-when="off"],
+:not([aria-pressed="true"]) > [data-lg-when="on"] {
+  opacity: 0;
+  filter: blur(6px);
+  visibility: hidden;
+}
+
+/* The delete that asks first: it widens and fills red. */
+.lg-confirm[data-shape="round"][data-state="sure"] {
+  width: auto;
+  padding: 0 22px;
+}
+.lg-confirm[data-state="sure"] [data-lg-when="sure"] {
+  color: #fff;
+}
+
+/* Save, with progress: round while it works, the number white where the colour has reached. */
+.lg-progress[data-state="busy"] {
+  width: var(--lg-size);
+  min-width: 0;
+  padding: 0;
+}
+.lg-percent {
+  position: relative;
+  height: 22px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.lg-percent::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  clip-path: inset(clamp(0px, calc(var(--lg-size) / 2 + 14px - (var(--lg-size) + 6px) * var(--lg-fill, 0)), 22px) 0 0 0);
+}
+.lg-progress.lg-lit .lg-percent {
+  color: #fff;
+}
+
+/* ---------- groups that run together ---------- */
+.lg-group {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--lg-gap);
+}
+.lg-group[data-direction="column"] {
+  flex-direction: column;
+}
+.lg-plus {
+  transition: rotate 0.3s var(--lg-ease);
+}
+[aria-expanded="true"] > .lg-plus,
+[aria-expanded="true"] .lg-plus {
+  rotate: 45deg;
+}
+
+/* ---------- a menu that flows out of its button ---------- */
+.lg-popover {
+  position: relative;
+  display: inline-flex;
+  z-index: 5;
+}
+.lg-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  display: grid;
+  min-width: 210px;
+  padding: 8px;
+  border-radius: var(--lg-radius-panel);
+}
+.lg-panel[data-align="start"] {
+  right: auto;
+  left: 0;
+}
+.lg-panel[data-side="top"],
+.lg-panel[data-placed="top"]:not([data-side="bottom"]) {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+.lg-panel[data-placed-x="start"] {
+  right: auto;
+  left: 0;
+}
+.lg-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lg-menu-note {
+  margin: 0;
+  padding: 9px 14px;
+  font-size: 14px;
+  color: var(--lg-ink-soft);
+}
+@media (hover: hover) {
+  .lg-menu-item:hover {
+    background: rgb(255 255 255 / 0.5);
+    color: inherit;
+  }
+}
+
+/* ---------- one of several ---------- */
+.lg-segmented {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 40px;
+}
+.lg-tray {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lg-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.lg-segment {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 72px;
+  height: 56px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lg-segment[aria-checked="true"] {
+  font-weight: 700;
+}
+
+/* ---------- slider ---------- */
+.lg-slider {
+  --lg-value: 0.5;
+  --lg-knob: 46px;
+  position: relative;
+  display: block;
+  justify-self: stretch;
+  min-width: 160px;
+  height: 52px;
+}
+.lg-slider-track {
+  position: absolute;
+  left: calc(var(--lg-knob) / 2);
+  right: calc(var(--lg-knob) / 2);
+  top: 50%;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 7px;
+  pointer-events: none;
+}
+/* At rest the knob is solid; while you drag it (or move it with keys) it turns into glass. */
+.lg-slider-knob,
+.lg-slider-glass {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--lg-value) * (100% - var(--lg-knob)));
+  display: grid;
+  place-items: center;
+  width: var(--lg-knob);
+  height: var(--lg-knob);
+  margin-top: calc(var(--lg-knob) / -2);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.lg-slider-knob {
+  z-index: 1;
+  color: #10202c;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(8 30 50 / 0.2),
+    0 4px 12px rgb(14 60 100 / 0.18);
+  scale: 0.74;
+  transition:
+    scale 0.3s var(--lg-ease),
+    background-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
+}
+.lg-slider[data-active] .lg-slider-knob {
+  color: inherit;
+  background-color: transparent;
+  box-shadow: none;
+  scale: 1;
+}
+.lg-slider-knob svg {
+  width: 20px;
+  height: 20px;
+}
+.lg-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0.001;
+  cursor: grab;
+  touch-action: none;
+  -webkit-appearance: none;
+  appearance: none;
+  background: none;
+}
+.lg-slider input[type="range"]:active {
+  cursor: grabbing;
+}
+.lg-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--lg-knob);
+  height: var(--lg-knob);
+}
+.lg-slider input::-moz-range-thumb {
+  width: var(--lg-knob);
+  height: var(--lg-knob);
+  border: 0;
+  background: transparent;
+}
+.lg-slider:has(input:focus-visible) .lg-slider-knob {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- an on/off switch ---------- */
+/* At rest the knob is a solid pill; pressed or dragged it lifts into glass, which bends the painted track. */
+.lg-switch {
+  --lg-on: 0;
+  --lg-switch-inset: 3px;
+  --lg-switch-knob: 38px;
+  --lg-switch-off: rgb(120 134 148 / 0.3);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 64px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+}
+.lg-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lg-switch-off);
+  transition: background-color 0.25s;
+  pointer-events: none;
+}
+.lg-switch[aria-checked="true"] > .lg-switch-track {
+  background: var(--lg-accent);
+}
+.lg-switch-knob,
+.lg-switch-glass {
+  position: absolute;
+  top: var(--lg-switch-inset);
+  bottom: var(--lg-switch-inset);
+  left: calc(var(--lg-switch-inset) + var(--lg-on) * (100% - var(--lg-switch-knob) - 2 * var(--lg-switch-inset)));
+  width: var(--lg-switch-knob);
+  border-radius: 999px;
+  pointer-events: none;
+  transition: left 0.32s var(--lg-ease);
+}
+.lg-switch-knob {
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(8 30 50 / 0.22),
+    0 3px 8px rgb(14 60 100 / 0.16);
+  transition:
+    left 0.32s var(--lg-ease),
+    opacity 0.15s,
+    scale 0.25s var(--lg-ease);
+}
+/* The glass knob is bigger than the solid one, like a lens lifted over the track. */
+.lg-switch-glass {
+  top: -6px;
+  bottom: -6px;
+  left: calc(var(--lg-switch-inset) - 8px + var(--lg-on) * (100% - var(--lg-switch-knob) - 2 * var(--lg-switch-inset)));
+  width: calc(var(--lg-switch-knob) + 16px);
+}
+.lg-surface.lg-live .lg-switch[data-active] .lg-switch-knob {
+  opacity: 0;
+  scale: 1.3;
+}
+.lg-switch[data-dragging] :is(.lg-switch-knob, .lg-switch-glass) {
+  transition: none;
+}
+.lg-switch:focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 3px;
+}
+.lg-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+[data-tone="night"] .lg-switch,
+.lg-switch[data-tone="night"] {
+  --lg-switch-off: rgb(255 255 255 / 0.2);
+}
+
+/* ---------- text made of glass ---------- */
+/* The letters are drawn by the glass (their shape bends the ground); the element's own text only
+   holds the place and is read by screen readers. Without WebGL it shows as frosted text. */
+.lg-glass-text {
+  display: inline-block;
+  font-weight: 800;
+  line-height: 1;
+  color: rgb(255 255 255 / 0.78);
+  text-shadow: 0 1px 2px rgb(16 32 44 / 0.25);
+}
+.lg-surface.lg-live .lg-glass-text {
+  color: transparent;
+  text-shadow: none;
+}
+/* Until the glass is ready (where WebGL exists) the letters wait, unseen, so nothing flashes before the
+   glass takes over. Should the glass not start within 1.5s (scripts failing), the frosted look shows. */
+.lg-surface:not(.lg-live):not(.lg-no-glass) .lg-glass-text {
+  color: transparent;
+  text-shadow: none;
+  animation: lg-text-late 0.3s 1.5s forwards;
+}
+@keyframes lg-text-late {
+  to {
+    color: rgb(255 255 255 / 0.78);
+    text-shadow: 0 1px 2px rgb(16 32 44 / 0.25);
+  }
+}
+
+/* ---------- a magnifying lens ---------- */
+.lg-lens {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* ---------- the timeline ---------- */
+.lg-timeline {
+  position: relative;
+  justify-self: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  height: 84px;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lg-clips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lg-clip {
+  position: absolute;
+  top: 50%;
+  display: block;
+  height: 48px;
+  margin-top: -24px;
+  border-radius: var(--lg-radius-clip);
+  object-fit: cover;
+}
+.lg-seek {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: calc(100% - 28px);
+  height: 48px;
+  margin: -24px 0 0;
+  opacity: 0.001;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background: none;
+}
+.lg-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 2px;
+  height: 48px;
+}
+.lg-seek::-moz-range-thumb {
+  width: 2px;
+  height: 48px;
+  border: 0;
+  background: transparent;
+}
+.lg-playhead {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 64px;
+  margin: -32px 0 0 -9px;
+  border-radius: 9px;
+  pointer-events: none;
+}
+.lg-timeline[data-scrubbing] .lg-playhead {
+  width: 28px;
+  height: 72px;
+  margin: -36px 0 0 -14px;
+}
+.lg-timeline:has(.lg-seek:focus-visible) .lg-playhead {
+  outline: 2.5px solid var(--lg-ink);
+  outline-offset: 3px;
+}
+.lg-grip {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 48px;
+  margin: -24px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: ew-resize;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.lg-grip[hidden] {
+  display: none;
+}
+.lg-grip i {
+  width: 5px;
+  height: 26px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(16 32 44 / 0.35),
+    0 1px 5px rgb(16 32 44 / 0.35);
+}
+.lg-timeline:hover .lg-grip,
+.lg-timeline[data-trimming] .lg-grip,
+.lg-grip:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .lg-grip {
+    opacity: 1;
+  }
+}
+.lg-timeline-tag {
+  position: absolute;
+  top: 50%;
+  margin-top: -12px;
+  pointer-events: none;
+}
+.lg-timeline-tag[hidden] {
+  display: none;
+}
+
+/* ---------- object lines: a thread that grows into a pill ---------- */
+.lg-thread {
+  /* It always takes 26px of layout: thin (8px, centred by its margins) at rest, a 26px pill when it
+     swells, so swelling never moves what is around it. */
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 8px;
+  margin: 9px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lg-thread::after {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+.lg-thread > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.lg-thread > span svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.lg-thread:hover,
+.lg-thread:focus-visible,
+.lg-thread[aria-pressed="true"],
+.lg-thread[data-active] {
+  height: 26px;
+  margin-block: 0;
+}
+.lg-thread:hover > span,
+.lg-thread:focus-visible > span,
+.lg-thread[aria-pressed="true"] > span,
+.lg-thread[data-active] > span {
+  opacity: 1;
+}
+.lg-thread > i {
+  position: absolute;
+  top: 28%;
+  width: 3px;
+  height: 44%;
+  border-radius: 2px;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.lg-thread > i:first-of-type {
+  left: 5px;
+}
+.lg-thread > i:last-of-type {
+  right: 5px;
+}
+.lg-thread[aria-pressed="true"] > i {
+  opacity: 1;
+}
+.lg-threads {
+  display: grid;
+  justify-self: stretch;
+  gap: 2px;
+}
+
+/* ---------- the selection pane, on a picture ---------- */
+.lg-pane {
+  --lg-scale: 1;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 10px 18px;
+  font-size: calc(var(--lg-pane-size, 30px) * var(--lg-scale));
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: move;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lg-pane:focus-visible {
+  outline: none;
+}
+.lg-pane:focus-visible .lg-pane-glass {
+  outline: 2.5px solid var(--lg-ink);
+  outline-offset: 3px;
+}
+.lg-pane-glass {
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--lg-radius-pane);
+  pointer-events: none;
+}
+.lg-pane-body {
+  position: relative;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lg-pane-joint {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.lg-pane-corner {
+  position: absolute;
+  right: -17px;
+  bottom: -17px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--lg-ink);
+  font-size: 16px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.lg-pane-corner svg {
+  width: 18px;
+  height: 18px;
+}
+/* Its drop is pale, light on every tone, so its icon stays dark (night's ink is light). */
+.lg-pane-corner {
+  color: #10202c;
+}
+
+/* ---------- the text toolbar and its menu ---------- */
+.lg-toolbar-wrap {
+  position: relative;
+  display: inline-block;
+}
+.lg-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 24px;
+}
+.lg-tool {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+.lg-tool::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: 20px;
+  background: linear-gradient(var(--lg-accent-hi), var(--lg-accent));
+  transform: scale(0);
+  transition: transform 0.32s var(--lg-pop);
+}
+.lg-tool[aria-pressed="true"]::before,
+.lg-tool[aria-checked="true"]::before {
+  transform: none;
+}
+.lg-tool[aria-pressed="true"],
+.lg-tool[aria-checked="true"] {
+  color: #fff;
+}
+.lg-tool[aria-disabled="true"] {
+  color: rgb(16 32 44 / 0.35);
+  cursor: default;
+}
+.lg-tool[data-wide] {
+  width: auto;
+  min-width: 148px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+.lg-tool[data-wide] > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+.lg-tool[data-wide] svg {
+  transition: rotate 0.3s;
+}
+.lg-tool[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+@media (hover: hover) {
+  .lg-tool:hover {
+    background: rgb(255 255 255 / 0.45);
+  }
+}
+.lg-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 4;
+  display: grid;
+  box-sizing: border-box;
+  width: 200px;
+  padding: 8px 6px;
+  border-radius: var(--lg-radius-panel);
+}
+.lg-list[data-side="top"],
+.lg-list[data-placed="top"]:not([data-side="bottom"]) {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.lg-list[data-placed-x="end"] {
+  left: auto;
+  right: 0;
+}
+.lg-list .lg-tool {
+  width: 100%;
+  height: 34px;
+  padding: 0 14px;
+  place-items: center start;
+  border-radius: 17px;
+}
+.lg-list .lg-tool::before {
+  border-radius: 17px;
+}
+.lg-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--lg-ink);
+}
+
+/* ---------- drop files here ---------- */
+.lg-dropzone {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.lg-pool {
+  height: 120px;
+  min-width: 280px;
+  border-radius: 60px;
+}
+.lg-pool > span {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.lg-pool small {
+  font-size: 14px;
+  font-weight: 500;
+}
+.lg-dropzone[data-over] .lg-pool {
+  color: #fff;
+}
+.lg-dropzone input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- pictures and video under the glass ---------- */
+.lg-media {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--lg-radius-panel);
+  object-fit: cover;
+}
+
+/* ---------- small pieces ---------- */
+.lg-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: linear-gradient(rgb(255 255 255 / 0.82), rgb(226 241 250 / 0.7));
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.95),
+    0 2px 6px rgb(14 60 100 / 0.22);
+  color: var(--lg-ink);
+  font-family: var(--lg-font);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.lg-tag[data-shape="round"] {
+  width: 24px;
+  padding: 0;
+}
+.lg-tag svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.lg-tag[data-tone="accent"] {
+  background: var(--lg-accent);
+  box-shadow: 0 4px 14px rgb(8 40 74 / 0.32);
+  color: #fff;
+}
+.lg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* A plate behind text on a picture: blue glass, or pale. */
+.lg-plate {
+  display: inline-grid;
+  place-items: center;
+  padding: 12px 20px;
+  border-radius: 22px;
+  background: linear-gradient(rgb(16 108 178 / 0.56), rgb(6 70 126 / 0.7));
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 0 -10px 16px -8px rgb(150 215 255 / 0.35),
+    0 4px 14px rgb(8 50 90 / 0.22);
+  color: #fff;
+  font-family: var(--lg-font);
+  font-weight: 700;
+}
+.lg-plate[data-tone="pale"] {
+  background: linear-gradient(rgb(255 255 255 / 0.74), rgb(226 242 252 / 0.62));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.9),
+    0 4px 14px rgb(8 50 90 / 0.18);
+  color: var(--lg-ink);
+}
+
+/* A plain button for windows and forms, away from the glass. */
+.lg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(#fff, #e3f0f8);
+  box-shadow:
+    inset 0 0 0 1.5px #fff,
+    0 3px 10px rgb(14 60 100 / 0.22);
+  color: var(--lg-ink);
+  font: inherit;
+  font-family: var(--lg-font);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lg-btn:hover {
+  background: #fff;
+  color: var(--lg-ink);
+}
+.lg-btn[data-tone="accent"],
+.lg-btn[data-tone="accent"]:hover {
+  background: linear-gradient(var(--lg-accent-hi), var(--lg-accent));
+  color: #fff;
+}
+.lg-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lg-input {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid #6f93ab;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--lg-ink);
+  font: inherit;
+  font-family: var(--lg-font);
+}
+.lg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- windows over everything ---------- */
+.lg-dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 42px;
+  background: linear-gradient(#f6fbfe, #e3f0f8);
+  box-shadow:
+    inset 0 0 0 1.5px #fff,
+    0 20px 60px rgb(10 50 84 / 0.4);
+  color: var(--lg-ink, #10202c);
+  font-family: var(--lg-font, "M PLUS Rounded 1c", system-ui, sans-serif);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.lg-dialog::backdrop {
+  background: rgb(12 52 84 / 0.38);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+/* Two classes, so the page's own heading styles do not reach in. */
+.lg-dialog.lg-root h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.lg-dialog.lg-root p {
+  margin: 0 0 12px;
+}
+.lg-dialog.lg-root > :last-child {
+  margin-bottom: 0;
+}
+.lg-close {
+  /* Stays in reach when the window scrolls; it may sit in the top padding, level with the title. */
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  /* 20px in from the top and the right: concentric with the 42px corner (42 - 22), its middle level with the title. */
+  margin: -8px -8px 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.85);
+  color: inherit;
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.lg-notice {
+  /* A frosted banner, like Apple's: the tone shows as a small badge before the text, not a coloured edge. */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  padding: 10px 8px 10px 10px;
+  border-radius: 26px;
+  background: rgb(255 255 255 / 0.74);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    0 10px 30px rgb(14 60 100 / 0.22);
+  color: var(--lg-ink, #10202c);
+  font-family: var(--lg-font, system-ui, sans-serif);
+}
+.lg-notice[hidden] {
+  display: none;
+}
+.lg-notice-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--lg-accent, #095c99);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+}
+.lg-notice[data-tone="success"] .lg-notice-mark {
+  background: #1d8a5f;
+}
+.lg-notice[data-tone="danger"] .lg-notice-mark {
+  background: var(--lg-danger, #c22b1c);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lg-notice {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.lg-notice > p,
+.lg-notice > div {
+  flex: 1;
+  margin: 0;
+  padding-top: 0;
+}
+.lg-notice > button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* ---------- a navigation bar of glass ---------- */
+.lg-nav {
+  --lg-nav-h: 48px;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  height: var(--lg-nav-h);
+}
+.lg-nav-glass,
+.lg-nav-card {
+  box-sizing: border-box;
+  padding: 4px;
+  box-shadow:
+    0 1px 2px rgb(16 32 44 / 0.06),
+    0 4px 16px rgb(36 94 145 / 0.08);
+}
+.lg-nav-glass {
+  /* Above its menus: a card pours out from behind the bar and drains back behind it. */
+  z-index: 1;
+  height: var(--lg-nav-h);
+  border-radius: calc(var(--lg-nav-h) / 2);
+}
+.lg-nav-glass:not([data-tone]),
+.lg-nav-card:not([data-tone]) {
+  --lg-ground-1: #f6f9fb;
+  --lg-ground-2: #e9f1f6;
+  --lg-ground-3: #dde9f1;
+}
+.lg-nav-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+.lg-nav-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.lg-nav-link,
+.lg-nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: calc(var(--lg-nav-h) - 8px);
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lg-nav-link[aria-current],
+.lg-nav-item[aria-current],
+.lg-nav-trigger[data-current] {
+  font-weight: 700;
+}
+.lg-nav-chevron {
+  margin-right: -4px;
+  transition: rotate 0.3s var(--lg-ease);
+}
+.lg-nav-trigger[aria-expanded="true"] .lg-nav-chevron {
+  rotate: 180deg;
+}
+/* A menu: a card of glass of its own under its trigger. */
+.lg-nav-card {
+  --lg-card-radius: 22px;
+  position: absolute;
+  z-index: 0;
+  top: calc(100% + 10px);
+  left: 0;
+  min-width: 200px;
+  border-radius: var(--lg-card-radius);
+  box-shadow:
+    0 1px 2px rgb(16 32 44 / 0.06),
+    0 14px 40px rgb(36 94 145 / 0.2);
+}
+.lg-nav-card[hidden] {
+  display: none;
+}
+.lg-nav-items {
+  position: relative;
+  display: grid;
+  gap: 2px;
+}
+.lg-nav-card .lg-nav-thumb {
+  border-radius: calc(var(--lg-card-radius) - 4px);
+}
+.lg-nav-item {
+  display: flex;
+  width: 100%;
+  /* Concentric with the card: its radius less its padding. */
+  border-radius: calc(var(--lg-card-radius) - 4px);
+}
+.lg-select .lg-nav-card {
+  min-width: 0;
+  /* A long list scrolls inside its card. */
+  max-height: min(340px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lg-scroll-thumb, #65798a) transparent;
+}
+.lg-select .lg-nav-item {
+  padding-right: 28px;
+}
+
+/* ---------- a side navigation of glass ---------- */
+.lg-sidenav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lg-sidenav > .lg-scroll {
+  flex: 1;
+  min-height: 0;
+}
+.lg-sidenav-list {
+  /* 16px from the panel's edges, and 16px from the scrollbar (8px here plus the gutter's 8px). */
+  position: relative;
+  padding: 16px 8px 16px 16px;
+}
+.lg-sidenav-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.lg-sidenav-section {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+.lg-sidenav-section:first-of-type {
+  margin-top: 0;
+}
+.lg-sidenav-title {
+  margin: 0 0 2px;
+  padding: 0 14px;
+  color: var(--lg-ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lg-sidenav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--lg-ink);
+  font-size: 15px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.lg-sidenav-item[aria-current] {
+  font-weight: 700;
+}
+.lg-sidenav-item {
+  gap: 10px;
+}
+.lg-sidenav-icon {
+  flex: none;
+}
+
+/* Compact: the side navigation as a tab bar. The same links, in a row; those not marked as tabs and
+   the section titles step aside. */
+.lg-sidenav[data-compact] {
+  display: inline-flex;
+}
+.lg-sidenav[data-compact] > .lg-scroll {
+  flex: none;
+  border-radius: 999px;
+}
+.lg-sidenav[data-compact] .lg-scroll-view {
+  padding-inline-end: 0;
+  overflow: visible;
+}
+.lg-sidenav[data-compact] .lg-scroll-bar {
+  display: none;
+}
+.lg-sidenav[data-compact] .lg-sidenav-list {
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+}
+.lg-sidenav[data-compact] .lg-sidenav-section {
+  display: contents;
+}
+.lg-sidenav[data-compact] .lg-sidenav-title,
+.lg-sidenav[data-compact] .lg-sidenav-item:not([data-tab]) {
+  display: none;
+}
+.lg-sidenav[data-compact] .lg-sidenav-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 50px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+.lg-sidenav[data-compact] .lg-sidenav-item:not(:has(.lg-sidenav-icon)) {
+  min-height: 42px;
+  font-size: 14px;
+}
+::view-transition-group(lg-sidenav) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+.lg-sidenav-item[hidden] {
+  display: none;
+}
+.lg-sidenav-item:focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: -2px;
+}
+
+/* How the current item is marked (marker on Nav, SideNav, Select). fill is the default: a filled drop.
+   glass: a plain glass drop, the text in the accent colour. text: no drop, accent text and a small bar. */
+:is(.lg-nav, .lg-sidenav)[data-marker="glass"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current],
+:is(.lg-nav, .lg-sidenav)[data-marker="text"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current],
+.lg-nav[data-marker="text"] .lg-nav-trigger[data-current] {
+  color: var(--lg-accent);
+}
+.lg-sidenav[data-marker="text"] .lg-sidenav-item[aria-current]::before,
+.lg-nav[data-marker="text"] .lg-nav-item[aria-current]::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 28%;
+  bottom: 28%;
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.lg-nav[data-marker="text"] :is(.lg-nav-row > .lg-nav-link[aria-current], .lg-nav-trigger[data-current])::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* ---------- a command menu (⌘K) ---------- */
+.lg-command {
+  width: min(620px, calc(100vw - 24px));
+  margin-top: 12vh;
+  padding: 10px;
+}
+/* Corners nest: each inner radius is its container's less the space between them. */
+.lg-command-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 10px 14px;
+  border-bottom: 1px solid #d7e6f0;
+  color: #43525e;
+}
+.lg-command-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: #10202c;
+  font: inherit;
+  font-size: 17px;
+  outline: none;
+}
+.lg-command-field kbd {
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #e1ecf4;
+  color: #43525e;
+  font: 600 12px/1.4 ui-monospace, Menlo, monospace;
+}
+.lg-command-results {
+  --lg-ground-1: #eff6fb;
+  --lg-ground-2: #eaf3f9;
+  --lg-ground-3: #e5f0f7;
+  margin-top: 8px;
+  border-radius: 32px;
+}
+.lg-command-scroll {
+  position: relative;
+  max-height: min(52vh, 440px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  scrollbar-width: thin;
+}
+.lg-command-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 26px;
+  pointer-events: none;
+}
+.lg-command-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-command-list > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 26px;
+  color: #10202c;
+  cursor: pointer;
+}
+.lg-command-list > li[hidden] {
+  display: none;
+}
+.lg-command-label {
+  flex: 1;
+  font-weight: 600;
+}
+.lg-command-hint {
+  color: #43525e;
+  font-size: 13px;
+}
+.lg-command-empty {
+  margin: 0;
+  padding: 18px 14px;
+  color: #43525e;
+}
+
+/* ---------- without WebGL, or before scripts run: plain frosted glass ---------- */
+.lg-surface:not(.lg-live) [data-glass] {
+  background: var(--lg-glass-fallback);
+  box-shadow: var(--lg-glass-edge);
+}
+.lg-surface:not(.lg-live) [data-glass="frost"] {
+  background: rgb(246 251 254 / 0.92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.lg-surface:not(.lg-live) [data-glass="clear"] {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.9),
+    0 2px 12px rgb(8 50 90 / 0.25);
+}
+.lg-surface:not(.lg-live) [data-glass="lens"] {
+  background: rgb(255 255 255 / 0.3);
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    0 3px 12px rgb(14 60 100 / 0.3);
+}
+.lg-surface:not(.lg-live) [data-glass="thread"] {
+  background: rgb(38 120 181 / 0.45);
+  box-shadow: none;
+}
+.lg-surface:not(.lg-live) [data-glass][aria-pressed="true"]:not([data-glass-fill="off"]),
+.lg-surface:not(.lg-live) [data-glass][aria-checked="true"]:not([data-glass-fill="off"]),
+.lg-surface:not(.lg-live) [data-glass][data-glass-fill]:not([data-glass-fill="off"]):not([data-glass-fill="0"]) {
+  background: var(--lg-accent);
+  color: #fff;
+}
+.lg-surface:not(.lg-live) [data-glass][data-glass-tone="danger"][data-glass-fill] {
+  background: var(--lg-danger);
+}
+.lg-surface:not(.lg-live) .lg-slider-track {
+  background: rgb(255 255 255 / 0.7);
+}
+.lg-surface:not(.lg-live) [data-glass-tray] {
+  background: rgb(255 255 255 / 0.34);
+}
+.lg-surface:not(.lg-live) .lg-segment[aria-checked="true"] {
+  color: #fff;
+}
+.lg-surface:not(.lg-live) .lg-thumb {
+  background: var(--lg-accent);
+}
+.lg-surface:not(.lg-live) .lg-sidenav-thumb,
+.lg-surface:not(.lg-live) .lg-command-thumb {
+  display: none;
+}
+.lg-surface:not(.lg-live) .lg-sidenav-item:not([aria-current]):hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.lg-surface:not(.lg-live) .lg-command-list > li[aria-selected="true"] {
+  background: #fff;
+}
+.lg-surface:not(.lg-live) .lg-nav-thumb {
+  display: none;
+}
+.lg-surface:not(.lg-live) .lg-nav-row > .lg-nav-link:not([data-glass]):hover,
+.lg-surface:not(.lg-live) .lg-nav-trigger:not([data-glass]):hover,
+.lg-surface:not(.lg-live) .lg-nav-item:not([data-glass]):hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.lg-surface:not(.lg-live) .lg-dropzone[data-over] .lg-pool {
+  background: var(--lg-accent);
+}
+.lg-surface:not(.lg-live) .lg-pane:not([data-selected]) .lg-pane-glass {
+  display: none;
+}
+
+/* Increase Contrast: secondary text as strong as the main text, firmer focus rings (the glass draws an edge line). */
+@media (prefers-contrast: more) {
+  .lg-root,
+  .lg-surface {
+    --lg-ink-soft: var(--lg-ink) !important;
+  }
+  .lg-surface :focus-visible {
+    outline-width: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-surface *,
+  .lg-surface *::before,
+  .lg-surface *::after {
+    transition: none !important;
+  }
+}
+
+/* ---------- a sound on the timeline: its wave in a glass tube ---------- */
+.lg-sound {
+  --lg-played: 0;
+  position: relative;
+  display: block;
+  justify-self: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--lg-thread);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.lg-sound::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.lg-sound svg.lg-wave {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: var(--lg-wave-from, 120px);
+  right: 10px;
+  width: calc(100% - var(--lg-wave-from, 120px) - 10px);
+  height: calc(100% - 6px);
+  pointer-events: none;
+}
+.lg-sound .lg-wave-rest {
+  opacity: 0.42;
+}
+.lg-sound .lg-wave-played {
+  clip-path: inset(0 calc((1 - var(--lg-played)) * 100%) 0 0);
+}
+.lg-sound-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: var(--lg-wave-from, 120px);
+  height: 100%;
+  padding: 0 8px 0 14px;
+  overflow: hidden;
+  color: var(--lg-ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.lg-sound-name svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.lg-sound.lg-lit,
+.lg-sound.lg-lit .lg-sound-name {
+  color: #fff;
+}
+.lg-sounds {
+  display: grid;
+  justify-self: stretch;
+  gap: 10px;
+}
+
+/* ---------- the recording circle ---------- */
+.lg-take {
+  --lg-level: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--lg-take-size, 180px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(var(--lg-accent-hi), var(--lg-accent));
+  color: #fff;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 calc(3px + var(--lg-level) * 16px) rgb(255 255 255 / 0.32),
+    0 10px 26px rgb(8 40 74 / 0.36);
+  transition: box-shadow 0.08s;
+}
+.lg-take video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.lg-take > svg {
+  width: 34%;
+  height: 34%;
+}
+.lg-take[data-mode="camera"] > svg,
+.lg-take[data-mode="voice"] video {
+  display: none;
+}
+.lg-take-count {
+  position: absolute;
+  font-size: calc(var(--lg-take-size, 180px) * 0.36);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 2px 14px rgb(8 40 74 / 0.6);
+}
+.lg-take-count:empty {
+  display: none;
+}
+
+/* ---------- a scroll area with a glass scrollbar ---------- */
+.lg-scroll {
+  /* The gutter the scrollbar lives in, and the thumb's width at rest and when reached for.
+     The thumb is centred in the gutter, so the space on each side of it is the same. */
+  --lg-bar-room: 21px;
+  --lg-thumb: 6px;
+  --lg-thumb-hover: 9px;
+  /* A neutral thumb that stands out from the ground, like Apple's scroll indicator:
+     darker on light grounds, lighter on dark ones (--lg-scroll-thumb to set your own). */
+  --lg-thread: var(--lg-scroll-thumb, #65798a);
+  position: relative;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+/* The soft edge: where more content lies past an edge, what scrolls up to it melts, blurred most
+   at the edge and a little faded. --lg-scroll-edge (its depth; 0px turns it off) and
+   --lg-scroll-edge-blur set it; data-edge="off" turns it off for one area. */
+.lg-scroll::before,
+.lg-scroll::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: var(--lg-bar-room);
+  height: var(--lg-scroll-edge, 48px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  -webkit-backdrop-filter: blur(var(--lg-scroll-edge-blur, 10px));
+  backdrop-filter: blur(var(--lg-scroll-edge-blur, 10px));
+  /* Content dissolves into the area's own colour at the edge (this also covers the dark fringe a blur
+     picks up at the very edge). --lg-scroll-edge-tint sets the colour. */
+  background: color-mix(in srgb, var(--lg-scroll-edge-tint, var(--lg-scroll-ground, var(--lg-ground-1, #fff))) 70%, transparent);
+}
+.lg-scroll::before {
+  top: 0;
+  border-top-left-radius: inherit;
+  -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent);
+  mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent);
+}
+.lg-scroll::after {
+  bottom: 0;
+  border-bottom-left-radius: inherit;
+  -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.55) 55%, #000);
+  mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.55) 55%, #000);
+}
+.lg-scroll[data-more-up]::before,
+.lg-scroll[data-more-down]::after {
+  opacity: 1;
+}
+.lg-scroll[data-more-up] > .lg-scroll-view {
+  --lg-fade-up: min(10px, var(--lg-scroll-edge, 48px));
+}
+.lg-scroll[data-more-down] > .lg-scroll-view {
+  --lg-fade-down: min(10px, var(--lg-scroll-edge, 48px));
+}
+.lg-scroll-view {
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--lg-fade-up, 0px), #000 calc(100% - var(--lg-fade-down, 0px)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--lg-fade-up, 0px), #000 calc(100% - var(--lg-fade-down, 0px)), transparent);
+}
+/* Over a dark ground (or edge="dim") the edge darkens what scrolls under it instead of blurring it. */
+.lg-scroll:is([data-edge="dim"], [data-dark]:not([data-edge]))::before,
+.lg-scroll:is([data-edge="dim"], [data-dark]:not([data-edge]))::after {
+  -webkit-backdrop-filter: blur(2px) brightness(0.55);
+  backdrop-filter: blur(2px) brightness(0.55);
+}
+/* edge="hard": one even band, for a pinned header such as table column titles; no fade. */
+.lg-scroll[data-edge="hard"]::before,
+.lg-scroll[data-edge="hard"]::after {
+  height: var(--lg-scroll-edge-hard, var(--lg-scroll-edge, 48px));
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.lg-scroll[data-edge="hard"]::before {
+  box-shadow: inset 0 -1px 0 rgb(16 32 44 / 0.1);
+}
+.lg-scroll[data-edge="hard"]::after {
+  box-shadow: inset 0 1px 0 rgb(16 32 44 / 0.1);
+}
+.lg-scroll[data-edge="hard"] > .lg-scroll-view {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.lg-scroll[data-edge="off"]::before,
+.lg-scroll[data-edge="off"]::after {
+  display: none;
+}
+.lg-scroll[data-edge="off"] > .lg-scroll-view {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lg-scroll::before,
+  .lg-scroll::after {
+    display: none;
+  }
+}
+.lg-scroll[data-plain] {
+  /* The ground matches what is around it, so only the scrollbar shows. */
+}
+.lg-scroll-view {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-inline-end: var(--lg-bar-room);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.lg-scroll-view::-webkit-scrollbar {
+  display: none;
+}
+.lg-scroll-view:focus-visible {
+  outline: 2.5px solid var(--lg-ink);
+  outline-offset: -2.5px;
+}
+.lg-scroll-bar {
+  position: absolute;
+  z-index: 2;
+  /* Clear of the rounded corners (set by scrollArea from the area's radii). */
+  top: var(--lg-scroll-top, 8px);
+  right: 0;
+  bottom: var(--lg-scroll-bottom, 8px);
+  width: var(--lg-bar-room);
+  touch-action: none;
+  cursor: default;
+}
+.lg-scroll:not([data-scrollable]) .lg-scroll-bar {
+  pointer-events: none;
+}
+/* A slim thumb, tinted, with a glass rim. It stays under 10px wide so the
+   thread glass keeps its colour: clear glass would vanish on a white page. */
+.lg-scroll-thumb {
+  position: absolute;
+  top: 0;
+  right: calc((var(--lg-bar-room) - var(--lg-thumb)) / 2);
+  width: var(--lg-thumb);
+  height: 32px;
+  border-radius: 999px;
+  cursor: grab;
+}
+.lg-scroll-bar:hover .lg-scroll-thumb,
+.lg-scroll[data-dragging] .lg-scroll-thumb {
+  right: calc((var(--lg-bar-room) - var(--lg-thumb-hover)) / 2);
+  width: var(--lg-thumb-hover);
+}
+.lg-scroll[data-dragging] .lg-scroll-thumb {
+  cursor: grabbing;
+}
+.lg-surface:not(.lg-live) .lg-scroll-thumb {
+  background: var(--lg-thread);
+  box-shadow: none;
+}

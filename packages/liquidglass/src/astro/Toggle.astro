@@ -1,0 +1,17 @@
+---
+// A button that stays on: its drop fills with colour and the label turns white.
+// Listen for lg-change ({ pressed }) on it. Put what it shows while on in slot="on".
+import Button from './Button.astro';
+
+type Props = Omit<import('./Button.astro').Props, 'toggle'>;
+const { pressed = false, ...rest } = Astro.props;
+const swap = Astro.slots.has('on');
+---
+{swap ? (
+  <Button {...rest} pressed={pressed} toggle bare>
+    <span data-lg-when="off"><slot /></span>
+    <span data-lg-when="on"><slot name="on" /></span>
+  </Button>
+) : (
+  <Button {...rest} pressed={pressed} toggle><slot /></Button>
+)}

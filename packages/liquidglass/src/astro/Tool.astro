@@ -1,0 +1,32 @@
+---
+// A small button for a Toolbar, or a row of its menu. `toggle` flips it on click.
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'button'> {
+  pressed?: boolean;
+  toggle?: boolean;
+  /** Wider, for a label and an arrow. */
+  wide?: boolean;
+  /** Opens and closes the toolbar's menu. */
+  menuTrigger?: boolean;
+  /** One choice of several in a menu: `checked` marks the chosen one; fires lg-change ({ value }). */
+  radio?: boolean;
+  checked?: boolean;
+  value?: string;
+}
+const { pressed, toggle, wide, menuTrigger, radio, checked, value, class: className, ...rest } = Astro.props;
+---
+<button
+  type="button"
+  class:list={['lg-tool', className]}
+  aria-pressed={pressed === undefined && !toggle ? undefined : String(Boolean(pressed))}
+  data-lg={toggle ? 'toggle' : undefined}
+  data-lg-trigger={menuTrigger ? '' : undefined}
+  aria-expanded={menuTrigger ? 'false' : undefined}
+  data-wide={wide ? '' : undefined}
+  data-lg-radio={radio ? '' : undefined}
+  role={radio ? 'menuitemradio' : undefined}
+  aria-checked={radio ? String(Boolean(checked)) : undefined}
+  data-value={value}
+  {...rest}
+>{wide ? <span><slot /></span> : <slot />}</button>

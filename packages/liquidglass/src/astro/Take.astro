@@ -1,0 +1,20 @@
+---
+// The recording circle. Give its <video> a camera stream (video.srcObject) and
+// set data-mode="camera"; for sound alone it shows a microphone. Drive the ring
+// with --lg-level (0 to 1), for example with listenLevel() from 'liquidglass'.
+interface Props {
+  mode?: 'camera' | 'voice';
+  level?: number;
+  count?: string | number;
+  size?: number;
+  id?: string;
+  class?: string;
+}
+const { mode = 'voice', level = 0, count, size, id, class: className } = Astro.props;
+import Icon from './Icon.astro';
+---
+<div id={id} class:list={['lg-take', className]} data-mode={mode} style={`--lg-level:${level}${size ? `;--lg-take-size:${size}px` : ''}`}>
+  <video muted playsinline aria-hidden="true"></video>
+  <Icon name="mic" />
+  <span class="lg-take-count" aria-live="assertive">{count}</span>
+</div>

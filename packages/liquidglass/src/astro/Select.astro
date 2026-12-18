@@ -1,0 +1,35 @@
+---
+// A dropdown of glass: a pill showing the choice, whose card of options pours
+// out of it. Fires lg-change ({ value }) when an option is chosen.
+import Nav from './Nav.astro';
+
+interface Option {
+  value: string;
+  label: string;
+}
+interface Props {
+  options: Option[];
+  value?: string;
+  /** Its accessible name. */
+  label?: string;
+  tone?: 'sky' | 'dusk' | 'mint' | 'night';
+  /** How the chosen option is marked: fill (default), glass or text. */
+  marker?: 'fill' | 'glass' | 'text';
+  class?: string;
+  id?: string;
+  style?: string;
+}
+const { options, value, label, tone, marker, class: className, id, style } = Astro.props;
+const current = options.find((o) => o.value === value) ?? options[0];
+---
+<Nav
+  as="div"
+  role="group"
+  class:list={['lg-select', className]}
+  id={id}
+  style={style}
+  label={label}
+  tone={tone}
+  marker={marker}
+  items={[{ label: current?.label ?? '', mark: false, items: options.map((o) => ({ label: o.label, value: o.value, current: o.value === current?.value })) }]}
+/>

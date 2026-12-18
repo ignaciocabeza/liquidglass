@@ -1,0 +1,8 @@
+---
+import VideoEditor from '../../examples/VideoEditor.tsx';
+import Site from '../../layouts/Site.astro';
+---
+<Site title="Video editor · liquidglass" description="A small video editor built with liquidglass/react." full>
+  <h1 class="visually-hidden">Video editor</h1>
+  <VideoEditor client:only="react" />
+</Site>

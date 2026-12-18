@@ -1,0 +1,23 @@
+---
+// A window over everything, on a blurred backdrop. Open it with any element
+// that has data-lg-dialog="<id>" (PlainButton's `dialog` prop does it): it pours
+// out of that button like a drop and drains back into it. Escape, the backdrop
+// and the × close it. From a script: openDialog(el) and closeDialog(el) from 'liquidglass'.
+import 'liquidglass/styles.css';
+
+interface Props {
+  id: string;
+  title?: string;
+  closeLabel?: string;
+  class?: string;
+}
+const { id, title, closeLabel = 'Close', class: className } = Astro.props;
+---
+<dialog id={id} class:list={['lg-dialog', 'lg-root', className]} aria-label={title}>
+  <button type="button" class="lg-close" aria-label={closeLabel} data-lg-dialog-close>×</button>
+  {title && <h2>{title}</h2>}
+  <slot />
+</dialog>
+<script>
+  import 'liquidglass/auto';
+</script>

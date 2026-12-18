@@ -1,0 +1,36 @@
+---
+import changelog from '../../../../packages/liquidglass/CHANGELOG.md?raw';
+import { releases } from '../docs/changelog.ts';
+import Docs from '../layouts/Docs.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const list = releases(changelog, base);
+const NPM = 'https://www.npmjs.com/package/liquidglass/v/';
+const GITHUB = 'https://github.com/ignaciocabeza/liquidglass/releases/tag/v';
+---
+<Docs title="Changelog · liquidglass" description="What changed in each version of liquidglass.">
+  <article class="guide">
+    <h1>Changelog</h1>
+    <p class="lead">What changed in each version. The same notes ship in the package's <code>CHANGELOG.md</code>.</p>
+    {list.map((r, i) => (
+      <section class="release" id={`v${r.version}`} aria-labelledby={`v${r.version}-title`}>
+        <header class="release-rail">
+          <h2 id={`v${r.version}-title`}><a href={`#v${r.version}`}>{r.version}</a></h2>
+          {r.date ? <time datetime={r.date}>{r.date}</time> : <span class="release-when">Not released yet</span>}
+          {r.date && i === 0 && <span class="release-tag">Latest</span>}
+          {r.date && <p class="release-links"><a href={`${NPM}${r.version}`}>npm</a> · <a href={`${GITHUB}${r.version}`}>GitHub</a></p>}
+        </header>
+        <div class="release-body">
+          {r.intro.map((p) => <p set:html={p} />)}
+          {r.sections.map((s) => (
+            <Fragment>
+              <h3>{s.title}</h3>
+              <ul class:list={['release-list', { plain: s.items.every((x) => x.startsWith('<strong>')) }]}>
+                {s.items.map((x) => <li set:html={x} />)}
+              </ul>
+            </Fragment>
+          ))}
+        </div>
+      </section>
+    ))}
+  </article>
+</Docs>

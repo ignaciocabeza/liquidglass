@@ -1,0 +1,16 @@
+---
+// A big pool of glass that floods with colour while files are held over it.
+// Fires lg-files ({ files }) when files are dropped or chosen.
+interface Props {
+  label?: string;
+  hint?: string;
+  accept?: string;
+  multiple?: boolean;
+  class?: string;
+}
+const { label = 'Choose files', hint = 'or drop them here', accept, multiple = true, class: className } = Astro.props;
+---
+<div class:list={['lg-dropzone', className]} data-lg="dropzone" data-glass-group data-glass-merge="40">
+  <button type="button" class="lg-button lg-pool" data-glass="" data-glass-radius="60"><span>{label}{hint && <small>{hint}</small>}</span></button>
+  <input type="file" accept={accept} multiple={multiple} tabindex="-1" aria-hidden="true" />
+</div>

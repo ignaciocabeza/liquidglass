@@ -1,0 +1,27 @@
+---
+import { DOCS, type Doc } from '../../docs/catalog.ts';
+import PlaygroundIsland from '../../docs/playground/Island.tsx';
+import Docs from '../../layouts/Docs.astro';
+
+export function getStaticPaths() {
+  return DOCS.map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
+}
+const { doc } = Astro.props as { doc: Doc };
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const at = DOCS.indexOf(doc);
+const prev = DOCS[at - 1];
+const next = DOCS[at + 1];
+---
+<Docs
+  title={`${doc.name} · liquidglass`}
+  description={doc.summary}
+  heading={doc.also?.length ? `${doc.name} + ${doc.also.join(', ')}` : doc.name}
+  pager={{
+    prev: prev && { label: prev.name, href: `${base}components/${prev.slug}/` },
+    next: next && { label: next.name, href: `${base}components/${next.slug}/` },
+  }}
+>
+  <article class="doc">
+    <PlaygroundIsland client:load slug={doc.slug} name={doc.name} props={doc.props} events={doc.events} />
+  </article>
+</Docs>

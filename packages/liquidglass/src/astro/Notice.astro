@@ -1,0 +1,24 @@
+---
+// A message at the top of the work. The × hides it and fires lg-dismiss.
+import 'liquidglass/styles.css';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** What kind of message: info (default), success or danger. A small badge before the text shows it. */
+  tone?: 'info' | 'success' | 'danger';
+  dismissible?: boolean;
+  dismissLabel?: string;
+  hidden?: boolean;
+  id?: string;
+  class?: string;
+}
+const { tone = 'info', dismissible = true, dismissLabel = 'Close this message', hidden, id, class: className } = Astro.props;
+---
+<div id={id} class:list={['lg-notice', 'lg-root', className]} role={tone === 'danger' ? 'alert' : 'status'} data-tone={tone} hidden={hidden}>
+  <span class="lg-notice-mark" aria-hidden="true">{tone === 'success' ? <Icon name="tick" size={16} /> : tone === 'danger' ? '!' : 'i'}</span>
+  <div><slot /></div>
+  {dismissible && <button type="button" aria-label={dismissLabel} data-lg-dismiss>×</button>}
+</div>
+<script>
+  import 'liquidglass/auto';
+</script>

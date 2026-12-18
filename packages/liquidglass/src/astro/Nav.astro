@@ -1,0 +1,86 @@
+---
+// A navigation bar of liquid glass. The current page sits on a filled drop; a
+// second drop flows out of it to the link you point at. An item with `items`
+// is a menu: a card of glass that pours out of its trigger and wobbles into
+// place under it. An item with `value` instead of `href` is a choice: choosing
+// it fires lg-change ({ value }). Fires lg-toggle ({ open, trigger, menu }) when
+// a menu opens or closes.
+import 'liquidglass/styles.css';
+import { type Marker, markerAttrs } from 'liquidglass';
+import Icon from './Icon.astro';
+
+interface Link {
+  label: string;
+  href?: string;
+  value?: string;
+  /** This is the page you are on (or the chosen value). */
+  current?: boolean;
+}
+interface Menu {
+  label: string;
+  items: Link[];
+  /** Fill the trigger when an item inside is current. Default true. */
+  mark?: boolean;
+}
+interface Props {
+  items: (Link | Menu)[];
+  /** The accessible name of the navigation. */
+  label?: string;
+  tone?: 'sky' | 'dusk' | 'mint' | 'night';
+  /** The element: nav (default) or div, for a Nav that is not navigation. */
+  as?: 'nav' | 'div';
+  role?: string;
+  /** How the current item is marked: fill (default), glass or text. */
+  marker?: Marker;
+  class?: string;
+  id?: string;
+  style?: string;
+}
+const { items, label, tone, as: Tag = 'nav', role, marker = 'fill', class: className, id, style } = Astro.props;
+const uid = `lg-nav-${Math.random().toString(36).slice(2, 8)}`;
+const isMenu = (i: Link | Menu): i is Menu => 'items' in i;
+const holds = (i: Link | Menu): boolean => (isMenu(i) ? i.mark !== false && i.items.some((l) => l.current) : Boolean(i.current));
+const drop = (on: boolean) => markerAttrs(marker, on);
+const dataTone = tone;
+---
+<Tag id={id} class:list={['lg-nav', className]} aria-label={label} role={role} style={style} data-marker={marker}>
+  <div class="lg-nav-glass lg-surface" data-glass-surface data-tone={dataTone}>
+    <div class="lg-nav-row" data-glass-group="glass" data-glass-merge="14">
+      <span class="lg-nav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true"></span>
+      {items.map((item, i) => {
+        const current = holds(item);
+        if (isMenu(item)) {
+          return (
+            <button type="button" class="lg-nav-link lg-nav-trigger" {...drop(current)} data-current={current ? '' : undefined} aria-expanded="false" aria-controls={`${uid}-${i}`}>
+              <span class="lg-nav-label">{item.label}</span><Icon name="down" size={16} class="lg-nav-chevron" />
+            </button>
+          );
+        }
+        return item.href !== undefined ? (
+          <a class="lg-nav-link" href={item.href} aria-current={current ? 'page' : undefined} {...drop(current)}>{item.label}</a>
+        ) : (
+          <button type="button" class="lg-nav-link" data-value={item.value} aria-current={current ? 'true' : undefined} {...drop(current)}>{item.label}</button>
+        );
+      })}
+    </div>
+  </div>
+  {items.map((item, i) =>
+    isMenu(item) && (
+      <div class="lg-nav-card lg-surface" data-glass-surface data-tone={dataTone} id={`${uid}-${i}`} hidden>
+        <div class="lg-nav-items" data-glass-group="glass" data-glass-merge="12">
+          <span class="lg-nav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true"></span>
+          {item.items.map((l) =>
+            l.href !== undefined ? (
+              <a class="lg-nav-item" href={l.href} aria-current={l.current ? 'page' : undefined} {...drop(Boolean(l.current))} inert>{l.label}</a>
+            ) : (
+              <button type="button" class="lg-nav-item" data-value={l.value} aria-current={l.current ? 'true' : undefined} {...drop(Boolean(l.current))} inert>{l.label}</button>
+            ),
+          )}
+        </div>
+      </div>
+    ),
+  )}
+</Tag>
+<script>
+  import 'liquidglass/auto';
+</script>

@@ -1,0 +1,80 @@
+---
+import 'liquidglass/styles.css';
+import { CommandMenu, Icon, Nav, Select, Surface } from 'liquidglass/astro';
+import { components, examples, guides } from '../docs/pages.ts';
+import { BACKDROPS } from '../docs/photos.ts';
+import '../styles/site.css';
+import roundedFont from '../fonts/m-plus-rounded-1c-500-latin.woff2?url';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** The page fills the window with its own surface (the examples). */
+  full?: boolean;
+}
+const { title, description = "A UI library inspired by Apple's Liquid Glass, for React, Astro and plain HTML.", full = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const backdropCss = `:root{${Object.entries(BACKDROPS).map(([theme, file]) => `--doc-bg-${theme}:url("${base}images/${file}")`).join(';')}}`;
+const path = Astro.url.pathname;
+const docs = path === base || path.startsWith(`${base}components/`) || [`${base}start/`, `${base}guidelines/`, `${base}theming/`, `${base}changelog/`].includes(path);
+const example = (slug: string, label: string) => ({ label, href: `${base}examples/${slug}/`, current: path === `${base}examples/${slug}/` });
+const commands = [
+  ...[...guides(base), ...components(base), ...examples(base)].map((p) => ({ label: p.label, hint: p.group, href: p.href, keywords: p.search })),
+  ...['Sky', 'Dusk', 'Mint', 'Night'].map((th) => ({ label: `${th} theme`, hint: 'Theme', value: `theme:${th.toLowerCase()}`, keywords: 'theme colour color dark light', searchOnly: true })),
+];
+const nav = [
+  { label: 'Components', href: base, current: docs },
+  {
+    label: 'Examples',
+    items: [example('video-editor', 'Video editor'), example('music-player', 'Music player'), example('photo-editor', 'Photo editor'), example('control-center', 'Control center')],
+  },
+  { label: 'npm', href: 'https://www.npmjs.com/package/liquidglass' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="preload" href={roundedFont} as="font" type="font/woff2" crossorigin />
+    <style set:html={backdropCss}></style>
+    <script is:inline define:vars={{ backdrops: Object.fromEntries(Object.entries(BACKDROPS).map(([k, f]) => [k, `${base}images/${f}`])) }}>
+      // The saved theme, before the page is drawn (no flash of the default), and its photo fetched at once:
+      // the page background and the glass both wait for it.
+      let theme = 'sky';
+      try {
+        theme = localStorage.getItem('lg-docs-theme') || 'sky';
+        if (theme !== 'sky') document.documentElement.dataset.theme = theme;
+      } catch {}
+      const photo = document.createElement('link');
+      photo.rel = 'preload';
+      photo.as = 'image';
+      photo.href = backdrops[theme] || backdrops.sky;
+      photo.fetchPriority = 'high';
+      document.head.append(photo);
+    </script>
+  </head>
+  <body class:list={['lg-root', { full }]}>
+    <header class="site-head lg-tone">
+      <a class="brand" href={base}><span class="brand-drop" aria-hidden="true"></span>liquidglass</a>
+      <Surface class="site-search">
+        <button type="button" class="site-search-btn" data-glass="frost" data-lg-command="cmdk" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /">
+          <Icon name="search" size={18} /><span>Search</span><kbd class="site-search-key" aria-hidden="true">⌘K</kbd>
+        </button>
+      </Surface>
+      <div class="site-tools">
+        <Nav class="site-nav" label="Pages" marker="glass" items={nav} />
+        <Select class="site-theme" marker="glass" label="Theme" value="sky" options={[{ value: 'sky', label: 'Sky' }, { value: 'dusk', label: 'Dusk' }, { value: 'mint', label: 'Mint' }, { value: 'night', label: 'Night' }]} />
+      </div>
+    </header>
+    <slot />
+    <CommandMenu id="cmdk" shortcut label="Search the docs" placeholder="Search components, guides, examples, themes" empty="Nothing matches. Try “slider”, “menu” or “night”." items={commands} />
+    <script>
+      import '../scripts/theme.ts';
+      import '../scripts/example-head.ts';
+    </script>
+  </body>
+</html>

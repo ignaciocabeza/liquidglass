@@ -1,0 +1,13 @@
+---
+// A round lens of glass that magnifies whatever lies under it on the surface.
+interface Props {
+  /** Its centre, in px from the surface's top left. */
+  x: number;
+  y: number;
+  size?: number;
+  id?: string;
+  class?: string;
+}
+const { x, y, size = 96, id, class: className } = Astro.props;
+---
+<span id={id} class:list={['lg-lens', className]} data-glass="lens" data-glass-spring="stiff" style={`left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`}></span>

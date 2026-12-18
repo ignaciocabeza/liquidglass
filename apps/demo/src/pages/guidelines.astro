@@ -1,0 +1,349 @@
+---
+// Apple's advice from the WWDC25 session "Meet Liquid Glass", each point as a live pair:
+// what to do, and what to avoid, built from the library's own components.
+import { Button, Group, Icon, Media, Surface, Tool, Toolbar } from 'liquidglass/astro';
+import Docs from '../layouts/Docs.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const photo = `${base}images/dusk.jpg`;
+const rows = [
+  ['Beach walk', '0:08'],
+  ['Green hills', '0:12'],
+  ['Last light', '0:07'],
+];
+---
+<Docs title="Guidelines · liquidglass" description="Apple's advice on Liquid Glass, as live do and avoid pairs.">
+  <article class="guide gd">
+    <h1>Guidelines</h1>
+    <p class="lead">What Apple's WWDC25 session <a href="https://developer.apple.com/videos/play/wwdc2025/219/">Meet Liquid Glass</a> says to do and to avoid.</p>
+
+    <h2 id="controls">Keep glass for controls</h2>
+    <div class="gd-pair">
+      <figure>
+        <Surface class="gd-stage" aria-label="A plain list with a glass bar under it">
+          <ul class="gd-rows">{rows.map(([name, time]) => <li>{name}<span>{time}</span></li>)}</ul>
+          <Group class="gd-bar">
+            <Button shape="round" size="sm" aria-label="Play"><Icon name="play" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Add"><Icon name="add" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
+          </Group>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> Content stays plain. The controls float over it on glass.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage" aria-label="A list made of glass">
+          <div class="gd-rows gd-glass-rows">{rows.map(([name, time]) => <Button size="sm" class="gd-row">{name}<span>{time}</span></Button>)}</div>
+          <Group class="gd-bar">
+            <Button shape="round" size="sm" aria-label="Play"><Icon name="play" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Add"><Icon name="add" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
+          </Group>
+        </Surface>
+        <figcaption><strong class="gd-avoid">Avoid</strong> A list made of glass competes with the controls.</figcaption>
+      </figure>
+    </div>
+
+    <h2 id="glass-on-glass">Don't put glass on glass</h2>
+    <div class="gd-pair">
+      <figure>
+        <Surface class="gd-stage gd-center" aria-label="A glass toolbar with plain tools on it">
+          <p class="gd-sample">Slow morning by the sea</p>
+          <Toolbar label="Text style">
+            <Tool pressed aria-label="Bold"><b>B</b></Tool>
+            <Tool aria-label="Italic"><i class="gd-i">I</i></Tool>
+            <Tool aria-label="Underline"><u>U</u></Tool>
+          </Toolbar>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> On glass, use fills. The tools are part of the bar.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage gd-center" aria-label="Glass buttons on a glass panel">
+          <p class="gd-sample">Slow morning by the sea</p>
+          <div class="gd-panel" data-glass="frost" data-glass-solo>
+            <Button shape="round" size="sm" data-glass-solo aria-label="Bold"><b>B</b></Button>
+            <Button shape="round" size="sm" data-glass-solo aria-label="Italic"><i class="gd-i">I</i></Button>
+            <Button shape="round" size="sm" data-glass-solo aria-label="Underline"><u>U</u></Button>
+          </div>
+        </Surface>
+        <figcaption><strong class="gd-avoid">Avoid</strong> Glass buttons on a glass panel look cluttered.</figcaption>
+      </figure>
+    </div>
+
+    <h2 id="tint">Tint one action</h2>
+    <div class="gd-pair">
+      <figure>
+        <Surface class="gd-stage gd-center" aria-label="One tinted button">
+          <p class="gd-sample gd-total">Bag subtotal<strong>$18.02</strong></p>
+          <div class="gd-row-bar">
+            <Button shape="round" size="sm" aria-label="Search"><Icon name="search" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Saved"><Icon name="heart" size={20} /></Button>
+            <Button size="sm" fill>View bag</Button>
+          </div>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> One filled button stands out as the main action.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage gd-center" aria-label="Every button tinted">
+          <p class="gd-sample gd-total">Bag subtotal<strong>$18.02</strong></p>
+          <div class="gd-row-bar">
+            <Button shape="round" size="sm" fill aria-label="Search"><Icon name="search" size={20} /></Button>
+            <Button shape="round" size="sm" fill aria-label="Saved"><Icon name="heart" size={20} /></Button>
+            <Button size="sm" fill>View bag</Button>
+          </div>
+        </Surface>
+        <figcaption><strong class="gd-avoid">Avoid</strong> When everything is tinted, nothing stands out. Put colour in the content.</figcaption>
+      </figure>
+    </div>
+
+    <h2 id="clear">Use clear glass only over media</h2>
+    <div class="gd-pair gd-three">
+      <figure>
+        <Surface class="gd-stage gd-center gd-media" aria-label="Clear glass over a photo">
+          <Media src={photo} alt="" shadow={false} class="gd-photo" />
+          <div class="gd-row-bar">
+            <Button kind="clear" shape="round" size="sm" aria-label="Previous"><Icon name="prev" size={22} /></Button>
+            <Button kind="clear" shape="round" aria-label="Play"><Icon name="play" size={26} /></Button>
+            <Button kind="clear" shape="round" size="sm" aria-label="Next"><Icon name="next" size={22} /></Button>
+          </div>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> Over a photo or video, with bold, bright symbols.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage gd-center" aria-label="Clear glass on a plain background">
+          <div class="gd-row-bar">
+            <Button kind="clear" shape="round" size="sm" aria-label="Previous"><Icon name="prev" size={22} /></Button>
+            <Button kind="clear" shape="round" aria-label="Play"><Icon name="play" size={26} /></Button>
+            <Button kind="clear" shape="round" size="sm" aria-label="Next"><Icon name="next" size={22} /></Button>
+          </div>
+        </Surface>
+        <figcaption><strong class="gd-avoid">Avoid</strong> On a plain background, clear glass is hard to see. Use regular glass.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage gd-center gd-media" aria-label="Clear and regular glass mixed">
+          <Media src={photo} alt="" shadow={false} class="gd-photo" />
+          <div class="gd-row-bar">
+            <Button shape="round" size="sm" aria-label="Previous"><Icon name="prev" size={22} /></Button>
+            <Button kind="clear" shape="round" aria-label="Play"><Icon name="play" size={26} /></Button>
+            <Button shape="round" size="sm" aria-label="Next"><Icon name="next" size={22} /></Button>
+          </div>
+        </Surface>
+        <figcaption><strong class="gd-avoid">Avoid</strong> Mixing clear and regular glass in one place.</figcaption>
+      </figure>
+    </div>
+
+    <h2 id="at-rest">Keep content clear of glass at rest</h2>
+    <div class="gd-pair">
+      <figure>
+        <Surface class="gd-stage" aria-label="A photo that ends above the bar">
+          <Media src={photo} alt="" shadow={false} class="gd-photo gd-fit" />
+          <Group class="gd-bar">
+            <Button shape="round" size="sm" aria-label="Edit"><Icon name="sliders" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Crop"><Icon name="crop" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
+          </Group>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> When the screen first shows, scale or move the content so it ends above the bar.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage" aria-label="A bar over the photo">
+          <Media src={photo} alt="" shadow={false} class="gd-photo" />
+          <Group class="gd-bar">
+            <Button shape="round" size="sm" aria-label="Edit"><Icon name="sliders" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Crop"><Icon name="crop" size={20} /></Button>
+            <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
+          </Group>
+        </Surface>
+        <figcaption><strong class="gd-avoid">Avoid</strong> The bar covers the content before anyone scrolls.</figcaption>
+      </figure>
+    </div>
+
+    <h2 id="corners">Nest corners</h2>
+    <div class="gd-pair">
+      <figure>
+        <Surface class="gd-stage gd-window" aria-label="Buttons that nest in the corners">
+          <p class="gd-sample gd-top">Inner radius = outer radius − gap<br />22 = 28 − 6</p>
+          <Button size="sm" class="gd-corner-l">Edit</Button>
+          <Button shape="round" size="sm" class="gd-corner-r" aria-label="Share"><Icon name="share" size={20} /></Button>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> Controls near a corner follow its curve.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage gd-window gd-sharp" aria-label="Buttons in a tight corner">
+          <p class="gd-sample gd-top">Inner radius 22, outer radius 10</p>
+          <Button size="sm" class="gd-corner-l">Edit</Button>
+          <Button shape="round" size="sm" class="gd-corner-r" aria-label="Share"><Icon name="share" size={20} /></Button>
+        </Surface>
+        <figcaption><strong class="gd-avoid">Avoid</strong> Corners that don't share a centre.</figcaption>
+      </figure>
+    </div>
+  </article>
+</Docs>
+
+<style>
+  .gd-pair {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  }
+  .gd-pair figure {
+    margin: 0;
+    min-width: 0;
+  }
+  .gd-pair figcaption {
+    margin-top: 10px;
+    padding: 0 4px;
+    color: var(--lg-ink-soft);
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  .gd-do,
+  .gd-avoid {
+    margin-right: 4px;
+  }
+  .gd-do {
+    color: #1d7a4a;
+  }
+  .gd-avoid {
+    color: #b3261e;
+  }
+  :global(:root[data-theme="night"]) .gd-do {
+    color: #6fd3a0;
+  }
+  :global(:root[data-theme="night"]) .gd-avoid {
+    color: #ff8a80;
+  }
+
+  /* Every stage is a little window: 28px corners, its content, and controls floating over it. */
+  .gd-pair :global(.gd-stage) {
+    position: relative;
+    height: 240px;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: var(--doc-shadow);
+  }
+  .gd-pair :global(.gd-center) {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 18px;
+  }
+  .gd-sample {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .gd-total {
+    display: flex;
+    gap: 24px;
+  }
+  .gd-total strong {
+    font-variant-numeric: tabular-nums;
+  }
+  .gd-i {
+    font-family: Lora, serif;
+    font-size: 19px;
+  }
+
+  /* A list: plain rows (content), or rows of glass. */
+  .gd-rows {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 16px 16px 0;
+    list-style: none;
+  }
+  .gd-rows li {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 14px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  .gd-rows li:nth-child(odd) {
+    background: var(--doc-stripe);
+  }
+  .gd-rows span {
+    color: var(--lg-ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .gd-glass-rows {
+    gap: 8px;
+  }
+  .gd-glass-rows :global(.gd-row) {
+    width: 100%;
+  }
+  .gd-glass-rows :global(.gd-row) > :global(span),
+  :global(.gd-glass-rows .gd-row > span) {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 15px;
+  }
+
+  /* The floating bar at the bottom of a stage. */
+  .gd-pair :global(.gd-bar) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    justify-content: center;
+  }
+  .gd-row-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Glass on glass: a frosted panel with glass buttons on it. */
+  .gd-panel {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 36px;
+  }
+
+  /* Photos painted under the glass. */
+  .gd-pair :global(.gd-photo) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .gd-pair :global(.gd-fit) {
+    inset: 14px 14px 72px;
+    width: calc(100% - 28px);
+    height: calc(100% - 86px);
+    border-radius: 14px;
+  }
+  /* Clear glass needs bold, bright symbols. */
+  :global(.gd-media) .gd-row-bar {
+    position: relative;
+  }
+  :global(.gd-media .gd-row-bar .lg-button[data-glass="clear"]) {
+    color: #fff;
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.35));
+  }
+
+  /* Corners: buttons 6px from the stage's corners. */
+  .gd-top {
+    padding: 22px 24px 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--lg-ink-soft);
+  }
+  .gd-pair :global(.gd-corner-l),
+  .gd-pair :global(.gd-corner-r) {
+    position: absolute;
+    bottom: 6px;
+  }
+  .gd-pair :global(.gd-corner-l) {
+    left: 6px;
+  }
+  .gd-pair :global(.gd-corner-r) {
+    right: 6px;
+  }
+  .gd-pair :global(.gd-sharp) {
+    border-radius: 10px;
+  }
+</style>

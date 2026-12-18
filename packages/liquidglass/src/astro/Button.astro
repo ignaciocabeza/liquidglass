@@ -1,0 +1,59 @@
+---
+// A button on a drop of liquid glass. It leans towards the pointer and squeezes when pressed.
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'button'>, 'hidden'> {
+  /** The kind of glass under it. Default glass. */
+  kind?: 'glass' | 'frost' | 'clear';
+  shape?: 'pill' | 'round';
+  size?: 'sm' | 'md' | 'lg';
+  /** Fills with the danger colour instead of the accent. */
+  tone?: 'accent' | 'danger';
+  pale?: boolean;
+  /** Gone: the drop melts away (into its group's anchor, if it has one). */
+  hidden?: boolean;
+  /** Hidden drops of this group melt into this one. */
+  anchor?: boolean;
+  /** 0 to 1, or true: fills the drop with colour by hand. false: never fills, even when pressed. */
+  fill?: number | boolean;
+  /** A toggle: its drop fills while on. With `toggle`, it flips by itself. */
+  pressed?: boolean;
+  toggle?: boolean;
+  disabled?: boolean;
+  /** Renders a link. */
+  href?: string;
+  /** Inside a Expand: shows only while it is open. */
+  item?: boolean;
+  /** Inside a Expand: closes it. */
+  close?: boolean;
+  /** Inside a Expand: shows only while it is closed. */
+  closed?: boolean;
+  /** Children go straight into the button, unwrapped (for labels that take turns). */
+  bare?: boolean;
+}
+const { kind, shape, size, tone, pale, hidden, anchor, fill, pressed, toggle, disabled, href, item, close, closed, bare, class: className, ...rest } = Astro.props;
+const gone = hidden ?? (item ? true : false);
+const attrs = {
+  class: ['lg-button', className].filter(Boolean).join(' '),
+  'data-glass': kind && kind !== 'glass' ? kind : '',
+  'data-shape': shape === 'round' ? 'round' : undefined,
+  'data-size': size && size !== 'md' ? size : undefined,
+  'data-glass-tone': tone === 'danger' ? 'danger' : undefined,
+  'data-glass-pale': pale ? '' : undefined,
+  'data-glass-hidden': gone ? '' : undefined,
+  'data-glass-anchor': anchor ? '' : undefined,
+  'data-glass-fill': fill === undefined ? undefined : fill === false ? 'off' : fill === true ? '1' : String(fill),
+  'aria-disabled': disabled ? 'true' : undefined,
+  'aria-pressed': pressed === undefined && !toggle ? undefined : String(Boolean(pressed)),
+  'data-lg': toggle ? 'toggle' : undefined,
+  'data-lg-item': item ? '' : undefined,
+  'data-lg-close': close ? '' : undefined,
+  'data-lg-closed': closed ? '' : undefined,
+  inert: gone ? true : undefined,
+};
+---
+{href ? (
+  <a href={disabled ? undefined : href} {...attrs} {...(rest as Record<string, unknown>)}>{bare ? <slot /> : <span><slot /></span>}</a>
+) : (
+  <button type="button" {...attrs} {...rest}>{bare ? <slot /> : <span><slot /></span>}</button>
+)}

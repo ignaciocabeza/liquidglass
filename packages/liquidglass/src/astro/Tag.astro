@@ -1,0 +1,11 @@
+---
+import 'liquidglass/styles.css';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'span'> {
+  round?: boolean;
+  tone?: 'accent';
+}
+const { round, tone, class: className, ...rest } = Astro.props;
+---
+<span class:list={['lg-tag', className]} data-shape={round ? 'round' : undefined} data-tone={tone} {...rest}><slot /></span>

@@ -1,0 +1,216 @@
+---
+// A photo editor made of liquidglass/astro components: crop shapes that the
+// picture springs to, a lens, a sticker that can be dragged and resized, a
+// toolbar with a font menu, sharing and saving.
+import {
+  Group,
+  Lens,
+  Media,
+  MenuItem,
+  Pane,
+  Popover,
+  ProgressButton,
+  Segmented,
+  Slider,
+  Surface,
+  Toggle,
+  Tool,
+  Toolbar,
+  Icon,
+} from 'liquidglass/astro';
+import Site from '../../layouts/Site.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const fonts = [
+  ['rounded', 'Rounded', '"M PLUS Rounded 1c"'],
+  ['clean', 'Clean', '"DM Sans"'],
+  ['classic', 'Classic', 'Lora'],
+  ['poster', 'Poster', 'Anton'],
+  ['hand', 'Handwritten', 'Caveat'],
+];
+---
+<Site title="Photo editor · liquidglass" description="A photo editor built with liquidglass/astro." full>
+  <Surface class="pe app" tone="mint" aria-label="Photo editor">
+    <header class="pe-top">
+      <div class="pe-right">
+        <Popover label="Share" align="end">
+          <Icon name="share" size={20} slot="trigger" />
+          <MenuItem id="copy">Copy a link</MenuItem>
+          <MenuItem>Send to phone</MenuItem>
+          <MenuItem>Print</MenuItem>
+        </Popover>
+        <ProgressButton size="sm" id="save" doneLabel="Saved">Save</ProgressButton>
+      </div>
+    </header>
+
+    <div class="pe-stage">
+      <div class="pe-frame" id="frame" style="--ratio:4/3">
+        <Media class="pe-photo" src={`${base}images/hills.jpg`} alt="Green hills and forest under a cloudy sky" />
+        <Pane x={28} y={24} label="Sticker: press to choose, drag to move" fontSize={30}><span id="sticker" style='font-family:"M PLUS Rounded 1c"'>Hello, hills</span></Pane>
+        <Lens x={260} y={170} size={120} id="lens" class="pe-lens" />
+      </div>
+    </div>
+
+    <footer class="pe-bottom">
+      <Segmented label="Crop" value="4:3" options={[
+        { value: '16/9', label: '16:9', thumb: [64, 40] },
+        { value: '4/3', label: '4:3', thumb: [58, 44] },
+        { value: '1/1', label: '1:1', thumb: [48, 48] },
+        { value: '3/4', label: '3:4', thumb: [42, 54] },
+      ]} />
+      <Group merge={10}>
+        <Toggle shape="round" aria-label="Lens" id="lens-on"><Icon name="zoom" /></Toggle>
+        <Toggle shape="round" aria-label="Sticker" id="sticker-on" pressed><Icon name="text" /></Toggle>
+      </Group>
+      <Toolbar label="Sticker style">
+        <Tool wide menuTrigger aria-label="Font"><span id="font-name">Rounded</span><Icon name="down" size={16} /></Tool>
+        <Tool toggle aria-label="Italic" id="italic"><i style="font-family:Lora,serif;font-size:19px">I</i></Tool>
+        <Fragment slot="menu">
+          {fonts.map(([value, name, family], i) => <Tool radio checked={i === 0} value={value} data-family={family} style={`font-family:${family};font-size:${value === 'hand' ? 22 : 17}px`}>{name}</Tool>)}
+        </Fragment>
+      </Toolbar>
+      <div class="pe-size"><Slider label="Picture size" value={100} min={60} max={100} icon="crop" id="size" /></div>
+    </footer>
+  </Surface>
+
+  <script>
+    import { setOpen, setProgress } from 'liquidglass';
+    const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+    const frame = $('frame');
+    document.addEventListener('lg-change', (e) => {
+      const t = e.target as HTMLElement;
+      const d = (e as CustomEvent).detail;
+      if (t.matches('.lg-segmented')) frame.style.setProperty('--ratio', d.value);
+      if (t.id === 'lens-on') showLens(d.pressed);
+      if (t.id === 'sticker-on') document.querySelector<HTMLElement>('.lg-pane')!.style.display = d.pressed ? '' : 'none';
+      if (t.id === 'italic') $('sticker').style.fontStyle = d.pressed ? 'italic' : '';
+      if (t.hasAttribute('data-lg-radio')) {
+        $('sticker').style.fontFamily = t.dataset.family ?? '';
+        $('font-name').textContent = t.textContent;
+        $('font-name').style.fontFamily = t.dataset.family ?? '';
+        const wrap = t.closest<HTMLElement>('[data-lg="expand"]');
+        if (wrap) setOpen(wrap, false);
+      }
+    });
+    $<HTMLInputElement>('size').addEventListener('input', (e) => {
+      frame.style.setProperty('--size', `${(e.target as HTMLInputElement).value}%`);
+    });
+
+    // The lens follows a finger or the mouse, and the arrow keys. It starts off, so at rest
+    // no glass sits on the photo.
+    const lens = $('lens');
+    function showLens(on: boolean): void {
+      lens.toggleAttribute('data-glass-hidden', !on);
+      lens.tabIndex = on ? 0 : -1;
+    }
+    showLens(false);
+    lens.setAttribute('role', 'slider');
+    lens.setAttribute('aria-label', 'Lens: drag it, or use the arrow keys');
+    let held = false;
+    const place = (x: number, y: number) => {
+      const w = lens.offsetWidth;
+      const fx = Math.max(-w / 2, Math.min(frame.clientWidth - w / 2, x - w / 2));
+      const fy = Math.max(-w / 2, Math.min(frame.clientHeight - w / 2, y - w / 2));
+      lens.style.left = `${fx}px`;
+      lens.style.top = `${fy}px`;
+    };
+    lens.addEventListener('pointerdown', (e) => {
+      held = true;
+      lens.setPointerCapture(e.pointerId);
+    });
+    lens.addEventListener('pointermove', (e) => {
+      if (!held) return;
+      const r = frame.getBoundingClientRect();
+      place(e.clientX - r.left, e.clientY - r.top);
+    });
+    lens.addEventListener('pointerup', () => (held = false));
+    lens.addEventListener('keydown', (e) => {
+      const d = ({ ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] } as Record<string, number[]>)[e.key];
+      if (!d) return;
+      e.preventDefault();
+      place(lens.offsetLeft + lens.offsetWidth / 2 + d[0]!, lens.offsetTop + lens.offsetWidth / 2 + d[1]!);
+    });
+
+    // Saving is a demo: it only fills the button.
+    const save = $('save');
+    save.addEventListener('click', () => {
+      if (save.dataset.state !== 'idle') return;
+      let p = 0;
+      const id = setInterval(() => {
+        p += 0.04;
+        if (p < 1) setProgress(save, p);
+        else {
+          clearInterval(id);
+          setProgress(save, 'done');
+          setTimeout(() => setProgress(save, null), 1800);
+        }
+      }, 80);
+    });
+    $('copy').addEventListener('click', () => navigator.clipboard?.writeText(location.href));
+  </script>
+</Site>
+
+<style>
+  .pe {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px clamp(12px, 3vw, 28px) 18px;
+    overflow: hidden;
+  }
+  .pe-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .pe-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pe-stage {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    overflow: hidden;
+    container-type: size;
+  }
+  .pe-frame {
+    --size: 100%;
+    position: relative;
+    aspect-ratio: var(--ratio);
+    width: min(calc(var(--size) - 24px), calc((100cqh - 24px) * var(--ratio)));
+    max-height: calc(100cqh - 24px);
+  }
+  .pe-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Hidden until the lens is turned on (also before the script runs). */
+  .pe-lens[data-glass-hidden],
+  .pe:has(#lens-on[aria-pressed="false"]) .pe-lens {
+    visibility: hidden;
+  }
+  .pe-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px 18px;
+  }
+  .pe-bottom .lg-segment {
+    min-width: 60px;
+    height: 52px;
+  }
+  .pe-size {
+    width: 200px;
+  }
+  .pe .lg-list {
+    top: auto;
+    bottom: calc(100% + 8px);
+  }
+</style>

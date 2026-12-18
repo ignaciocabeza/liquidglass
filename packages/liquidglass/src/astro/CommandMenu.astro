@@ -1,0 +1,56 @@
+---
+// A command menu (⌘K): a liquid dialog with a search over places and actions.
+// Open it with any element that has data-lg-command="<id>" (it pours out of that
+// element), or with ⌘K, Ctrl+K and "/" when `shortcut` is set. Choosing fires
+// lg-select ({ value, href }); an item with an href is then followed, unless the
+// event was cancelled. From a script: commandMenuOf(dialog).open().
+import 'liquidglass/styles.css';
+import Icon from './Icon.astro';
+
+interface Item {
+  label: string;
+  /** A word or two at the right: its group, a shortcut. */
+  hint?: string;
+  /** More words it is found by. */
+  keywords?: string;
+  href?: string;
+  value?: string;
+  /** Shows only once something is typed. */
+  searchOnly?: boolean;
+}
+interface Props {
+  id: string;
+  items: Item[];
+  shortcut?: boolean;
+  placeholder?: string;
+  /** Its accessible name. */
+  label?: string;
+  /** What it says when nothing matches. */
+  empty?: string;
+  class?: string;
+}
+const { id, items, shortcut = false, placeholder = 'Search', label = 'Search', empty = 'Nothing matches.', class: className } = Astro.props;
+---
+<dialog id={id} class:list={['lg-dialog', 'lg-root', 'lg-command', className]} aria-label={label} data-lg-shortcut={shortcut ? '' : undefined}>
+  <div class="lg-command-field">
+    <Icon name="search" size={20} />
+    <input class="lg-command-input" type="text" role="combobox" aria-expanded="true" aria-controls={`${id}-list`} aria-autocomplete="list" aria-label={label} placeholder={placeholder} autocomplete="off" spellcheck="false" />
+    <kbd>esc</kbd>
+  </div>
+  <div class="lg-command-results lg-surface" data-glass-surface>
+    <div class="lg-command-scroll">
+      <span class="lg-command-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true"></span>
+      <ul id={`${id}-list`} class="lg-command-list" role="listbox" aria-label="Results">
+        {items.map((item, i) => (
+          <li id={`${id}-${i}`} role="option" aria-selected="false" data-value={item.value} data-href={item.href} data-keywords={item.keywords} data-search-only={item.searchOnly ? '' : undefined}>
+            <span class="lg-command-label">{item.label}</span>{item.hint && <span class="lg-command-hint">{item.hint}</span>}
+          </li>
+        ))}
+      </ul>
+      <p class="lg-command-empty" hidden>{empty}</p>
+    </div>
+  </div>
+</dialog>
+<script>
+  import 'liquidglass/auto';
+</script>

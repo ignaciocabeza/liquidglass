@@ -1,0 +1,25 @@
+---
+// A thin line of solid colour that swells into a glass pill when it matters:
+// on hover, chosen (`pressed`, add `toggle` to flip it on click), or `active`.
+import type { HTMLAttributes } from 'astro/types';
+import type { IconName } from 'liquidglass';
+import Icon from './Icon.astro';
+
+interface Props extends HTMLAttributes<'button'> {
+  label: string;
+  icon?: IconName;
+  pressed?: boolean;
+  toggle?: boolean;
+  active?: boolean;
+}
+const { label, icon, pressed, toggle, active, class: className, ...rest } = Astro.props;
+---
+<button
+  type="button"
+  class:list={['lg-thread', className]}
+  data-glass="thread"
+  aria-pressed={pressed === undefined && !toggle ? undefined : String(Boolean(pressed))}
+  data-lg={toggle ? 'toggle' : undefined}
+  data-active={active ? '' : undefined}
+  {...rest}
+><span>{icon && <Icon name={icon} size={14} />}{label}</span><i></i><i></i></button>

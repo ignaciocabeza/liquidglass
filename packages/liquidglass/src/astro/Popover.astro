@@ -1,0 +1,24 @@
+---
+// A round button whose frosted glass grows into a menu panel. Put MenuItems inside.
+import Icon from './Icon.astro';
+
+interface Props {
+  /** The button's accessible name. Default "Menu". */
+  label?: string;
+  align?: 'start' | 'end';
+  /** Where the panel opens. Default auto: below when it fits, else above. */
+  side?: 'auto' | 'top' | 'bottom';
+  kind?: 'frost' | 'glass';
+  open?: boolean;
+  class?: string;
+}
+const { label = 'Menu', align = 'end', side = 'auto', kind = 'frost', open = false, class: className } = Astro.props;
+---
+<div class:list={['lg-popover', className]} data-glass-group={kind} data-glass-merge="8" data-lg="expand" data-lg-autoclose data-open={open ? '' : undefined}>
+  <button type="button" class="lg-button" data-glass={kind} data-shape="round" data-glass-anchor data-lg-trigger aria-label={label} aria-haspopup="menu" aria-expanded={String(open)}>
+    <span>{Astro.slots.has('trigger') ? <slot name="trigger" /> : <Icon name="more" />}</span>
+  </button>
+  <div class="lg-panel" role="menu" data-glass={kind} data-lg-item data-glass-hidden={open ? undefined : ''} data-align={align === 'start' ? 'start' : undefined} data-side={side === 'auto' ? undefined : side}>
+    <slot />
+  </div>
+</div>

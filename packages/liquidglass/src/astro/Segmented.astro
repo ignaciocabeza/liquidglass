@@ -1,0 +1,38 @@
+---
+// A drop of glass that slides between options and takes the shape of the
+// chosen one. Fires lg-change ({ value }).
+interface Option {
+  value: string;
+  label: string;
+  /** The size of the glass under it when chosen, [width, height] in px. */
+  thumb?: [number, number];
+  ariaLabel?: string;
+}
+interface Props {
+  options: Option[];
+  value?: string;
+  /** The soft white plate under the options. Default true. */
+  tray?: boolean;
+  /** The glass of the drop that marks the choice: glass (default), clear or frost. */
+  kind?: 'glass' | 'clear' | 'frost';
+  label?: string;
+  class?: string;
+}
+const { options, value = options[0]?.value, tray = true, kind = 'glass', label, class: className } = Astro.props;
+---
+<div class:list={['lg-segmented', className]} role="radiogroup" aria-label={label} data-lg="segmented">
+  {tray && <span class="lg-tray" data-glass-tray />}
+  <span class="lg-thumb" data-glass={kind === 'glass' ? '' : kind} data-glass-fill="off" />
+  {options.map((o) => (
+    <button
+      type="button"
+      role="radio"
+      class="lg-segment"
+      data-value={o.value}
+      data-lg-thumb={o.thumb ? o.thumb.join(',') : undefined}
+      aria-checked={String(o.value === value)}
+      aria-label={o.ariaLabel}
+      tabindex={o.value === value ? 0 : -1}
+    >{o.label}</button>
+  ))}
+</div>

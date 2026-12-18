@@ -1,0 +1,30 @@
+---
+// Content that scrolls natively, with a slim glass scrollbar: a tinted thumb
+// with a glass rim that grows a little when pointed at or dragged. With `ground`,
+// the area's glass ground is that flat colour, so only the scrollbar shows.
+import 'liquidglass/styles.css';
+
+interface Props {
+  ground?: string;
+  tone?: 'sky' | 'dusk' | 'mint' | 'night';
+  label?: string;
+  /**
+   * Content melts as it reaches an edge with more past it. true or 'soft' (the default) blurs and
+   * fades; 'hard' is one even band, for pinned headers; 'dim' darkens (what a dark ground gets by
+   * itself); false turns it off.
+   */
+  edge?: boolean | 'soft' | 'hard' | 'dim';
+  class?: string;
+  style?: string;
+  id?: string;
+}
+const { ground, tone, label, edge = true, class: className, style = '', id } = Astro.props;
+const flat = ground ? `--lg-ground-1:${ground};--lg-ground-2:${ground};--lg-ground-3:${ground};--lg-scroll-ground:${ground};--lg-backdrop:none;` : '';
+---
+<div id={id} class:list={['lg-scroll', 'lg-surface', className]} data-glass-surface data-tone={tone} data-plain={ground ? '' : undefined} data-edge={edge === false ? 'off' : edge === 'hard' || edge === 'dim' ? edge : undefined} style={`${flat}${style}`}>
+  <div class="lg-scroll-view" tabindex="0" role="region" aria-label={label}><slot /></div>
+  <div class="lg-scroll-bar" aria-hidden="true"><span class="lg-scroll-thumb" data-glass="thread" data-glass-spring="420,34"></span></div>
+</div>
+<script>
+  import 'liquidglass/auto';
+</script>

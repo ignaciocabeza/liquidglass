@@ -1,0 +1,24 @@
+---
+// An on/off switch: a solid knob that lifts into glass while you press or drag it.
+// A real button with role="switch". Listen for lg-change ({ checked }).
+import 'liquidglass/styles.css';
+
+interface Props {
+  checked?: boolean;
+  /** Its accessible name, when no visible label names it. */
+  label?: string;
+  disabled?: boolean;
+  name?: string;
+  id?: string;
+  class?: string;
+}
+const { checked = false, label, disabled, name, id, class: className } = Astro.props;
+---
+<button type="button" role="switch" aria-checked={String(checked)} aria-label={label} disabled={disabled} name={name} id={id} class:list={['lg-switch', className]} data-lg="switch" style={`--lg-on:${checked ? 1 : 0}`}>
+  <span class="lg-switch-track" data-glass-paint></span>
+  <span class="lg-switch-glass" data-glass="" data-glass-still data-glass-magnify data-glass-hidden="keep"></span>
+  <span class="lg-switch-knob"></span>
+</button>
+<script>
+  import 'liquidglass/auto';
+</script>

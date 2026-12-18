@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.astro/
+*.tgz
+.DS_Store
+coverage/
+apps/demo/.shots/
+
+# Local research material (downloaded videos, frames, notes): never committed
+research/
+
+# Local secrets, auth and logs: never committed
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+npm-debug.log*
+pnpm-debug.log*
+*.log

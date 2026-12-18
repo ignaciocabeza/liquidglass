@@ -1,0 +1,26 @@
+---
+// Clear glass around something on a picture: press it to choose it, drag it,
+// pull the corner to resize. Fires lg-select, lg-move ({ x, y }) and lg-resize ({ scale }).
+import Icon from './Icon.astro';
+
+interface Props {
+  x?: number;
+  y?: number;
+  scale?: number;
+  selected?: boolean;
+  /** Font size of the content at scale 1. Default 30px. */
+  fontSize?: number;
+  resizeLabel?: string;
+  label?: string;
+  class?: string;
+}
+const { x = 0, y = 0, scale = 1, selected = false, fontSize, resizeLabel = 'Resize', label, class: className } = Astro.props;
+const style = `left:${x}px;top:${y}px;--lg-scale:${scale}${fontSize ? `;--lg-pane-size:${fontSize}px` : ''}`;
+const gone = selected ? undefined : '';
+---
+<div class:list={['lg-pane', className]} data-glass-group="clear" data-glass-merge="16" data-glass-runny="0" data-selected={selected ? '' : undefined} style={style} aria-label={label}>
+  <span class="lg-pane-glass" data-glass="clear" data-glass-radius="20" data-glass-hidden={gone}></span>
+  <div class="lg-pane-body"><slot /></div>
+  <span class="lg-pane-joint" data-glass="clear" data-glass-hidden={gone}></span>
+  <button type="button" class="lg-pane-corner" data-glass="" data-glass-solo data-glass-pale data-glass-hidden={gone} aria-label={resizeLabel}><Icon name="resize" size={18} /></button>
+</div>

@@ -1,0 +1,193 @@
+---
+// A music player made only of liquidglass/astro components and a small script.
+import {
+  Button,
+  Group,
+  Media,
+  MenuItem,
+  Popover,
+  Slider,
+  Surface,
+  Toggle,
+  Icon,
+} from 'liquidglass/astro';
+import Site from '../../layouts/Site.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const songs = [
+  { title: 'Slow morning', artist: 'The Harbour Lights', cover: `${base}images/cover-1.svg`, length: 214 },
+  { title: 'Low tide', artist: 'Mara & the Gulls', cover: `${base}images/cover-2.svg`, length: 187 },
+  { title: 'City after rain', artist: 'Night Tram', cover: `${base}images/cover-3.svg`, length: 242 },
+];
+---
+<Site title="Music player · liquidglass" description="A music player built with liquidglass/astro." full>
+  <Surface class="mp app" tone="dusk" aria-label="Music player" data-songs={JSON.stringify(songs)}>
+    <div class="mp-card">
+      <div class="mp-top">
+        <p class="mp-source">Playing from <strong>Summer</strong></p>
+        <Popover label="Queue" align="end">
+          <Icon name="music" size={20} slot="trigger" />
+          <p class="lg-menu-note">Up next</p>
+          {songs.map((s, i) => <MenuItem data-song={i}><img src={s.cover} alt="" width="28" height="28" style="border-radius:8px" />{s.title}</MenuItem>)}
+        </Popover>
+      </div>
+
+      <Media id="cover" class="mp-cover" src={songs[0]!.cover} alt={`Cover of ${songs[0]!.title}`} />
+
+      <div class="mp-title">
+        <div>
+          <h1 id="title">{songs[0]!.title}</h1>
+          <p id="artist">{songs[0]!.artist}</p>
+        </div>
+        <Toggle shape="round" aria-label="Like" id="like"><Icon name="heart" /></Toggle>
+      </div>
+
+      <div class="mp-seek">
+        <Slider label="Position in the song" value={0} max={songs[0]!.length} id="pos" />
+        <div class="mp-times"><span id="now">0:00</span><span id="end">3:34</span></div>
+      </div>
+
+      <div class="mp-controls">
+        <Toggle shape="round" size="sm" aria-label="Shuffle" id="shuffle"><Icon name="shuffle" size={20} /></Toggle>
+        <Group merge={14}>
+          <Button shape="round" aria-label="Previous song" id="prev"><Icon name="prev" /></Button>
+          <Toggle shape="round" size="lg" aria-label="Play" id="play" fill={false}><Icon name="play" size={26} /><Icon name="pause" size={26} slot="on" /></Toggle>
+          <Button shape="round" aria-label="Next song" id="next"><Icon name="next" /></Button>
+        </Group>
+        <Toggle shape="round" size="sm" aria-label="Repeat" id="repeat"><Icon name="repeat" size={20} /></Toggle>
+      </div>
+
+      <div class="mp-volume"><Slider label="Volume" value={70} icon="volume" /></div>
+    </div>
+  </Surface>
+
+  <script>
+    interface Song { title: string; artist: string; cover: string; length: number }
+    const songs: Song[] = JSON.parse(document.querySelector<HTMLElement>('.mp')?.dataset.songs ?? '[]');
+    const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+    const pos = $<HTMLInputElement>('pos');
+    const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    let song = 0;
+    let timer = 0;
+    const show = () => {
+      const s = songs[song]!;
+      const cover = $<HTMLImageElement>('cover');
+      cover.src = s.cover;
+      cover.alt = `Cover of ${s.title}`;
+      $('title').textContent = s.title;
+      $('artist').textContent = s.artist;
+      $('end').textContent = fmt(s.length);
+      pos.max = String(s.length);
+      setPos(0);
+    };
+    const setPos = (v: number) => {
+      pos.value = String(v);
+      pos.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    pos.addEventListener('input', () => ($('now').textContent = fmt(Number(pos.value))));
+    const go = (by: number) => {
+      song = (song + by + songs.length) % songs.length;
+      show();
+    };
+    $('next').addEventListener('click', () => go(1));
+    $('prev').addEventListener('click', () => (Number(pos.value) > 3 ? setPos(0) : go(-1)));
+    $('play').addEventListener('lg-change', (e) => {
+      const on = (e as CustomEvent<{ pressed: boolean }>).detail.pressed;
+      $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+      clearInterval(timer);
+      if (!on) return;
+      // A song plays ten times faster here, so the demo moves.
+      timer = setInterval(() => {
+        const next = Number(pos.value) + 1;
+        if (next >= Number(pos.max)) go($('repeat').getAttribute('aria-pressed') === 'true' ? 0 : 1);
+        else setPos(next);
+      }, 100);
+    });
+    document.querySelectorAll<HTMLElement>('[data-song]').forEach((b) =>
+      b.addEventListener('click', () => {
+        song = Number(b.dataset.song);
+        show();
+      }),
+    );
+  </script>
+</Site>
+
+<style>
+  .mp {
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    overflow: auto;
+    container-type: size;
+  }
+  .mp-card {
+    display: grid;
+    gap: 18px;
+    width: min(420px, 100%);
+  }
+  .mp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  /* Plain text, not a glass label: glass is for the controls. */
+  .mp-source {
+    margin: 0;
+    padding-left: 4px;
+    font-size: 15px;
+    color: rgb(16 32 44 / 0.7);
+  }
+  .mp-source strong {
+    color: var(--lg-ink);
+  }
+  /* The cover takes the room the controls leave, so every control shows without scrolling. */
+  .mp-cover {
+    width: min(100%, max(140px, 100cqh - 430px));
+    aspect-ratio: 1;
+    height: auto;
+    max-height: 42dvh;
+    object-fit: cover;
+    border-radius: 28px;
+    justify-self: center;
+  }
+  .mp-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .mp-title h1 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.15;
+  }
+  .mp-title p {
+    margin: 2px 0 0;
+    color: rgb(16 32 44 / 0.7);
+  }
+  .mp-seek .lg-slider {
+    --lg-knob: 30px;
+    height: 40px;
+  }
+  .mp-times {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 6px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(16 32 44 / 0.75);
+  }
+  .mp-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mp-volume {
+    padding: 0 8px;
+  }
+  .mp .lg-panel {
+    min-width: 260px;
+  }
+</style>

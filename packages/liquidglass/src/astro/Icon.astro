@@ -1,0 +1,13 @@
+---
+import { type IconName, iconSvg } from 'liquidglass';
+
+interface Props {
+  name: IconName;
+  size?: number;
+  class?: string;
+}
+const { name, size = 22, class: className } = Astro.props;
+// set:html skips Astro's escaping, so the class is escaped here.
+const attr = (v: string): string => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+---
+<Fragment set:html={iconSvg(name, size, className ? `class="${attr(className)}"` : '')} />

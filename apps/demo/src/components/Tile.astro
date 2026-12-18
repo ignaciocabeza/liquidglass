@@ -1,0 +1,34 @@
+---
+interface Props {
+  title: string;
+  /** s: a third, m: a half, l: the whole row. */
+  size?: 's' | 'm' | 'l';
+  /** Which framework the live demo in this tile is built with. */
+  by?: 'react' | 'astro';
+  react?: string;
+  astro?: string;
+  id?: string;
+}
+const { title, size = 's', by = 'astro', react, astro, id } = Astro.props;
+/** A stable anchor for the sidebar, from the title. */
+const slug = id ?? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** The components this demo uses, read from its code samples, for the sidebar and its search. */
+const uses = [...new Set(`${react ?? ''}\n${astro ?? ''}`.match(/<(Glass[A-Za-z]+|PlainButton|Icon)\b/g)?.map((m) => m.slice(1)) ?? [])];
+---
+<figure class:list={['tile', size === 'l' ? '' : size]} id={slug} data-tile={title} data-uses={uses.join(' ')} data-by={by}>
+  <slot />
+  <figcaption>
+    <h3>{title}</h3>
+    <span class="badges"><span class:list={['badge', by]}>live: {by === 'react' ? 'React' : 'Astro'}</span></span>
+    {Astro.slots.has('desc') && <p><slot name="desc" /></p>}
+    {(react || astro) && (
+      <details class="code">
+        <summary>Code</summary>
+        <div class="tabs">
+          {react && <Fragment><p>React</p><pre><code>{react.trim()}</code></pre></Fragment>}
+          {astro && <Fragment><p>Astro</p><pre><code>{astro.trim()}</code></pre></Fragment>}
+        </div>
+      </details>
+    )}
+  </figcaption>
+</figure>

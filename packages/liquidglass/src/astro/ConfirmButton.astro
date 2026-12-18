@@ -1,0 +1,18 @@
+---
+// Asks before it acts: the first press widens it and fills it red, the second
+// fires lg-confirm. It calms down again after `wait` ms or on Escape.
+import Button from './Button.astro';
+
+type Props = Omit<import('./Button.astro').Props, 'tone' | 'fill' | 'toggle'> & {
+  /** What it says while it waits for the second press. Default "Delete?". */
+  confirmLabel?: string;
+  /** Its accessible name while it waits. */
+  confirmAria?: string;
+  wait?: number;
+};
+const { confirmLabel = 'Delete?', confirmAria = 'Press again to confirm', wait = 3500, class: className, ...rest } = Astro.props;
+---
+<Button bare {...rest} class:list={['lg-confirm', className]} tone="danger" data-lg="confirm" data-state="calm" data-lg-ask={confirmAria} data-lg-wait={wait}>
+  <span data-lg-when="calm" data-on><slot /></span>
+  <span data-lg-when="sure">{confirmLabel}</span>
+</Button>

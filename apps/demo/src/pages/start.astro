@@ -1,0 +1,82 @@
+---
+import { Code } from 'astro:components';
+import { Segmented, Surface } from 'liquidglass/astro';
+import { PHOTOS, UNSPLASH } from '../docs/photos.ts';
+import Docs from '../layouts/Docs.astro';
+---
+<Docs title="Getting started · liquidglass" description="Install liquidglass and use it with React, Astro or plain HTML.">
+  <article class="guide">
+  <h1>Getting started</h1>
+  <h2>Install</h2>
+  <div class="code-switch" data-pick="lg-docs-pm">
+    <Surface class="code-tabs"><Segmented tray={false} label="Package manager" value="npm" options={[{ value: 'npm', label: 'npm' }, { value: 'pnpm', label: 'pnpm' }, { value: 'yarn', label: 'yarn' }, { value: 'bun', label: 'bun' }]} /></Surface>
+    <div data-for="npm"><Code code="npm install liquidglass" lang="bash" theme="github-dark-default" /></div>
+    <div data-for="pnpm" hidden><Code code="pnpm add liquidglass" lang="bash" theme="github-dark-default" /></div>
+    <div data-for="yarn" hidden><Code code="yarn add liquidglass" lang="bash" theme="github-dark-default" /></div>
+    <div data-for="bun" hidden><Code code="bun add liquidglass" lang="bash" theme="github-dark-default" /></div>
+  </div>
+
+  <h2>Usage</h2>
+  <div class="code-switch" data-pick="lg-docs-framework">
+    <Surface class="code-tabs"><Segmented tray={false} label="Framework" value="react" options={[{ value: 'react', label: 'React' }, { value: 'astro', label: 'Astro' }, { value: 'html', label: 'Plain HTML' }]} /></Surface>
+    <div data-for="react"><Code code={`import 'liquidglass/styles.css';
+import { Surface, Button, Toggle, Icon } from 'liquidglass/react';
+
+export function Player() {
+  const [muted, setMuted] = useState(false);
+  return (
+    <Surface style={{ padding: 24 }}>
+      <Button shape="round" aria-label="Play"><Icon name="play" /></Button>
+      <Toggle shape="round" aria-label="Mute" pressed={muted} onPressedChange={setMuted}>
+        <Icon name="silent" />
+      </Toggle>
+    </Surface>
+  );
+}`} lang="tsx" theme="github-dark-default" /></div>
+    <p data-for="astro" hidden>Plain HTML and one small script, loaded by <code>Surface</code>. No UI framework needed.</p>
+    <div data-for="astro" hidden><Code code={`---
+import { Surface, Button, Toggle, Icon } from 'liquidglass/astro';
+---
+<Surface style="padding:24px">
+  <Button shape="round" aria-label="Play"><Icon name="play" /></Button>
+  <Toggle shape="round" aria-label="Mute"><Icon name="silent" /></Toggle>
+</Surface>
+
+<script>
+  document.addEventListener('lg-change', (e) => console.log(e.detail));
+</script>`} lang="astro" theme="github-dark-default" /></div>
+    <p data-for="html" hidden>The glass follows data attributes, so Vue, Svelte or server-rendered pages work too.</p>
+    <div data-for="html" hidden><Code code={`<link rel="stylesheet" href="liquidglass/dist/liquidglass.css">
+<div class="lg-surface" data-glass-surface style="padding:24px">
+  <button class="lg-button" data-glass>Edit clip</button>
+  <button class="lg-button" data-glass data-shape="round"
+          data-lg="toggle" aria-pressed="false" aria-label="Mute">🔇</button>
+</div>
+<script type="module">import 'liquidglass/auto';</script>`} lang="html" theme="github-dark-default" /></div>
+  </div>
+
+  <h2>Data attributes</h2>
+  <p>Every component is built from these attributes. You can use them on your own elements.</p>
+  <Code code={`data-glass="glass|frost|clear|lens|thread"  a drop under this element
+data-glass-group (data-glass-merge="10")   drops inside merge when close
+data-glass-anchor                         hidden drops shrink into this one
+data-glass-hidden                         the drop shrinks and fades out
+aria-pressed="true" / data-glass-fill     fills it with colour
+data-glass-tone="danger"                  fills it red
+data-glass-paint                          painted under the glass (img, video, canvas)
+--lg-ground-1/2/3, --lg-accent, …         the theme`} lang="ini" theme="github-dark-default" />
+
+  <h2>Font</h2>
+  <p>The look was designed with M PLUS Rounded 1c (SIL Open Font License). Load it yourself, for example from Fontsource, or set <code>--lg-font</code> to your own.</p>
+  <h2>WebGL fallback</h2>
+  <p>Where WebGL is missing, and before scripts run, every component shows a plain frosted look. With reduced motion, springs become instant moves.</p>
+  <h2>Photo credits</h2>
+  <p>The photos in these docs are from <a href={UNSPLASH}>Unsplash</a>, free under the Unsplash License.</p>
+  <ul class="credits">
+    {PHOTOS.map((p) => <li><a href={p.page}>{p.title}</a> by <a href={p.profile}>{p.author}</a></li>)}
+  </ul>
+  </article>
+  <script>
+    import '../scripts/code-switch.ts';
+  </script>
+</Docs>

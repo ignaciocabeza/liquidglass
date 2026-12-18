@@ -1,0 +1,15 @@
+---
+// A picture, video or canvas painted on the ground under the glass, so the glass bends it.
+// For a canvas you draw on every frame, pass `live`.
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = (
+  | ({ as?: 'img' } & HTMLAttributes<'img'>)
+  | ({ as: 'video' } & HTMLAttributes<'video'>)
+  | ({ as: 'canvas'; live?: boolean } & HTMLAttributes<'canvas'>)
+) & { shadow?: boolean; spring?: boolean };
+const { as: Tag = 'img', shadow = true, spring = true, class: className, ...rest } = Astro.props as Props & { as?: 'img' | 'video' | 'canvas'; live?: boolean };
+const live = (rest as { live?: boolean }).live;
+delete (rest as { live?: boolean }).live;
+---
+<Tag class:list={['lg-media', className]} data-glass-paint data-glass-shadow={shadow ? undefined : 'none'} data-glass-spring={spring ? undefined : 'none'} data-glass-live={live ? '' : undefined} {...rest}></Tag>

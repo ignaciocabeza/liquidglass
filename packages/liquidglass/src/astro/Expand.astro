@@ -1,0 +1,36 @@
+---
+// A button whose drop pours out into a row of buttons. Put Buttons with
+// `item` in the default slot (and `close` on the one that closes it). The
+// trigger goes in slot="trigger". Fires lg-toggle ({ open }).
+import Group from './Group.astro';
+
+interface Props {
+  /** The trigger's accessible name. */
+  triggerLabel?: string;
+  triggerShape?: 'pill' | 'round';
+  /** The trigger gives way to the items while open (like "Edit clip" turning into its tools). */
+  replace?: boolean;
+  /** Picking an item, or pressing elsewhere, closes it. Default true unless `replace`. */
+  autoClose?: boolean;
+  open?: boolean;
+  merge?: number;
+  runny?: number;
+  class?: string;
+}
+const { triggerLabel, triggerShape = 'round', replace = false, autoClose, open = false, merge, runny, class: className } = Astro.props;
+const closes = autoClose ?? !replace;
+---
+<Group class:list={['lg-expand', className]} merge={merge} runny={runny} data-lg="expand" data-open={open ? '' : undefined} data-lg-autoclose={closes ? '' : undefined}>
+  <button
+    type="button"
+    class="lg-button"
+    data-glass=""
+    data-shape={triggerShape === 'round' ? 'round' : undefined}
+    data-glass-anchor
+    data-lg-trigger
+    data-lg-closed={replace ? '' : undefined}
+    aria-expanded={String(open)}
+    aria-label={triggerLabel}
+  ><span><slot name="trigger" /></span></button>
+  <slot />
+</Group>

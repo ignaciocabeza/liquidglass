@@ -1,0 +1,17 @@
+---
+// A frosted bar of small tools (Tool). Its menu (slot="menu") oozes out of
+// it; open it with a Tool that has `menuTrigger`.
+interface Props {
+  label?: string;
+  menuOpen?: boolean;
+  /** Where the menu opens. Default auto: below when it fits, else above. */
+  menuSide?: 'auto' | 'top' | 'bottom';
+  class?: string;
+}
+const { label = 'Tools', menuOpen = false, menuSide = 'auto', class: className } = Astro.props;
+const hasMenu = Astro.slots.has('menu');
+---
+<div class:list={['lg-toolbar-wrap', className]} data-glass-group="frost" data-glass-merge="8" data-lg={hasMenu ? 'expand' : undefined} data-open={menuOpen ? '' : undefined}>
+  <div class="lg-toolbar" role="toolbar" aria-label={label} data-glass="frost" data-glass-anchor><slot /></div>
+  {hasMenu && <div class="lg-list" data-side={menuSide === 'auto' ? undefined : menuSide} data-glass="frost" data-glass-radius="22" data-lg-item data-glass-hidden={menuOpen ? undefined : ''}><slot name="menu" /></div>}
+</div>

@@ -1,0 +1,37 @@
+# Publishes the library to npm when a tag like v0.1.0 is pushed, with npm trusted publishing:
+# GitHub proves to npm which workflow is publishing (OIDC), so no npm token is stored anywhere
+# and npm adds a provenance attestation. Set it up once on npmjs.com (see the README).
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Add required reviewers to this environment (Settings > Environments) to approve each release.
+    environment: npm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: The tag matches the package version
+        run: test "v$(node -p "require('./packages/liquidglass/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: npm is new enough for trusted publishing (11.5.1 or later)
+        run: |
+          node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
+      # Trusted publishing works with npm publish only (not pnpm publish). prepublishOnly still
+      # runs the typecheck, the tests and the build first.
+      - run: npm publish --access public
+        working-directory: packages/liquidglass

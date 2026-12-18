@@ -1,0 +1,35 @@
+---
+// A sound on the timeline: its waveform inside a glass tube. `toggle` lets a
+// press choose it (lg-change). Set --lg-played (0 to 1) to show how much has played.
+import type { HTMLAttributes } from 'astro/types';
+import { wavePath } from 'liquidglass';
+import Icon from './Icon.astro';
+
+interface Props extends HTMLAttributes<'button'> {
+  name: string;
+  peaks: number[];
+  played?: number;
+  volume?: number;
+  pressed?: boolean;
+  toggle?: boolean;
+  nameWidth?: number;
+}
+const { name, peaks, played = 0, volume = 1, pressed, toggle, nameWidth = 120, class: className, style, ...rest } = Astro.props;
+const d = wavePath(peaks, volume);
+---
+<button
+  type="button"
+  class:list={['lg-sound', className]}
+  data-glass=""
+  aria-pressed={pressed === undefined && !toggle ? undefined : String(Boolean(pressed))}
+  data-lg={toggle ? 'toggle' : undefined}
+  aria-label={name}
+  style={`--lg-played:${Math.max(0, Math.min(1, played))};--lg-wave-from:${nameWidth}px;${style ?? ''}`}
+  {...rest}
+>
+  <svg class="lg-wave" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="lg-wave-rest" d={d} fill="currentColor" />
+    <path class="lg-wave-played" d={d} fill="currentColor" />
+  </svg>
+  <span class="lg-sound-name"><Icon name="music" size={13} />{name}</span>
+</button>

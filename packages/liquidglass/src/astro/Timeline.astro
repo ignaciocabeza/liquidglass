@@ -1,0 +1,17 @@
+---
+// Clips under the glass, a lens for the playhead, and grips to trim the clip
+// under it. Fires lg-seek ({ time }) and lg-trim ({ index, length, edge }). The
+// Timeline instance is on the element as `lgTimeline` (call update()).
+import type { TimelineClip } from 'liquidglass';
+
+interface Props {
+  clips: TimelineClip[];
+  time?: number;
+  trim?: boolean;
+  label?: string;
+  id?: string;
+  class?: string;
+}
+const { clips, time = 0, trim = true, label = 'Timeline', id, class: className } = Astro.props;
+---
+<div id={id} class:list={['lg-timeline', className]} data-lg="timeline" data-clips={JSON.stringify(clips)} data-time={time} data-trim={String(trim)} aria-label={label}></div>

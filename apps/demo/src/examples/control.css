@@ -1,0 +1,74 @@
+/* The control center example. */
+.cc {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  overflow: auto;
+}
+.cc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 22px;
+  width: min(620px, 100%);
+}
+.cc-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.cc-net {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.cc-play {
+  gap: 12px;
+}
+.cc-cover {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  flex: none;
+}
+.cc-song {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.cc-song span {
+  font-size: 14px;
+  opacity: 0.75;
+}
+.cc-song strong,
+.cc-song span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cc-wide {
+  grid-column: 1 / -1;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.cc-sliders {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+}
+.cc-dim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  background: #000;
+  pointer-events: none;
+}
+.lg-surface[data-tone="night"] .cc-song {
+  color: #e8f0fb;
+}
+@media (max-width: 560px) {
+  .cc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

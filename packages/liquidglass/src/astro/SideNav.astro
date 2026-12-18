@@ -1,0 +1,61 @@
+---
+// A side navigation of liquid glass: links in sections, in a list that scrolls.
+// The page you are on sits on a filled drop; a drop slides to the link you point at.
+import 'liquidglass/styles.css';
+import { type Marker, markerAttrs } from 'liquidglass';
+import type { IconName } from 'liquidglass';
+import Icon from './Icon.astro';
+import ScrollArea from './ScrollArea.astro';
+
+interface Link {
+  label: string;
+  href: string;
+  /** This is the page you are on. */
+  current?: boolean;
+  /** An icon before the label (and over it in the tab bar). */
+  icon?: IconName;
+  /** It stays as a tab when the side navigation is compact. */
+  tab?: boolean;
+}
+interface Section {
+  /** A heading over the section's links. */
+  title?: string;
+  items: Link[];
+}
+interface Props {
+  sections: Section[];
+  /** The accessible name of the navigation. */
+  label?: string;
+  /** A flat colour behind the list (the page's), so only the drops show as glass. */
+  ground?: string;
+  tone?: 'sky' | 'dusk' | 'mint' | 'night';
+  /** How the current page is marked: fill (default), glass or text. */
+  marker?: Marker;
+  /** Items melt as they scroll to an edge with more past it: true or 'soft' (default), 'hard', 'dim' or false. */
+  edge?: boolean | 'soft' | 'hard' | 'dim';
+  /** Show it as a tab bar: only the links marked tab, in a row. To switch later, call setCompact(). */
+  compact?: boolean;
+  class?: string;
+  id?: string;
+}
+const { sections, label, ground, tone, marker = 'fill', edge = true, compact = false, class: className, id } = Astro.props;
+const drop = (on?: boolean) => markerAttrs(marker, Boolean(on), false);
+---
+<nav id={id} class:list={['lg-sidenav', className]} aria-label={label} data-marker={marker} data-compact={compact ? '' : undefined}>
+  <ScrollArea ground={ground} tone={tone} label={label} edge={edge}>
+    <div class="lg-sidenav-list" data-glass-group="glass" data-glass-merge="12">
+      <span class="lg-sidenav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true"></span>
+      {sections.map((s) => (
+        <div class="lg-sidenav-section">
+          {s.title && <p class="lg-sidenav-title">{s.title}</p>}
+          {s.items.map((l) => (
+            <a class="lg-sidenav-item" href={l.href} aria-current={l.current ? 'page' : undefined} data-tab={l.tab ? '' : undefined} {...drop(l.current)}>{l.icon && <Icon name={l.icon} size={18} class="lg-sidenav-icon" />}<span>{l.label}</span></a>
+          ))}
+        </div>
+      ))}
+    </div>
+  </ScrollArea>
+</nav>
+<script>
+  import 'liquidglass/auto';
+</script>

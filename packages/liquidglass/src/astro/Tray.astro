@@ -1,0 +1,9 @@
+---
+// A soft white plate painted on the ground, under other glass.
+interface Props {
+  class?: string;
+  style?: string;
+}
+const { class: className, style } = Astro.props;
+---
+<span class:list={['lg-tray', className]} data-glass-tray style={style}></span>

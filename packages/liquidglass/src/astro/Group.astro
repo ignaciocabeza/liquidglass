@@ -1,0 +1,25 @@
+---
+// Drops that run together like liquid: a toolbar, a row of buttons.
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'div'> {
+  /** How readily the drops run together, in pixels. Default 10. */
+  merge?: number;
+  /** How much more they join for a moment after a change. Default 30. */
+  runny?: number;
+  /** 0 to 1, or true: the whole group fills with colour as one shape. */
+  flood?: number | boolean;
+  kind?: 'glass' | 'frost' | 'clear' | 'thread';
+  direction?: 'row' | 'column';
+}
+const { merge, runny, flood, kind, direction, class: className, ...rest } = Astro.props;
+---
+<div
+  class:list={['lg-group', className]}
+  data-glass-group={kind ?? ''}
+  data-glass-merge={merge}
+  data-glass-runny={runny}
+  data-glass-flood={flood === undefined || flood === false ? undefined : flood === true ? '1' : String(flood)}
+  data-direction={direction === 'column' ? 'column' : undefined}
+  {...rest}
+><slot /></div>

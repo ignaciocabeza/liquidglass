@@ -1,0 +1,526 @@
+@font-face { font-family: "M PLUS Rounded 1c"; font-weight: 500; font-display: swap; src: url("../fonts/m-plus-rounded-1c-500-latin.woff2") format("woff2"); }
+@font-face { font-family: "M PLUS Rounded 1c"; font-weight: 700; font-display: swap; src: url("../fonts/m-plus-rounded-1c-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 400 700; font-display: swap; src: url("../fonts/dm-sans-var-latin.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-weight: 400 700; font-display: swap; src: url("../fonts/lora-var-latin.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-weight: 400 700; font-style: italic; font-display: swap; src: url("../fonts/lora-var-italic-latin.woff2") format("woff2"); }
+@font-face { font-family: "Anton"; font-weight: 400; font-display: swap; src: url("../fonts/anton-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Caveat"; font-weight: 400 700; font-display: swap; src: url("../fonts/caveat-var-latin.woff2") format("woff2"); }
+/* ---------- page themes: data-theme on <html> (sky by default) ---------- */
+:root {
+  --doc-page: #f4f7f9; --doc-head: rgb(244 247 249 / 0.86); --doc-card: #fff;
+  --doc-line: #e6eef4; --doc-line-2: #d4e2ec; --doc-hover: #e1ecf4; --doc-hover-2: #d0e2ef; --doc-chip: #e4edf3; --doc-stripe: rgb(16 32 44 / 0.04);
+  --doc-shadow: 0 4px 18px rgb(36 94 145 / 0.08); --doc-shadow-hi: 0 10px 26px rgb(36 94 145 / 0.16);
+  --doc-glass-1: #f6f9fb; --doc-glass-2: #e9f1f6; --doc-glass-3: #dde9f1;
+}
+:root[data-theme="dusk"] {
+  --doc-page: #faf3ef; --doc-head: rgb(250 243 239 / 0.86); --doc-card: #fffaf7;
+  --doc-line: #f0e1d9; --doc-line-2: #e6cfc4; --doc-hover: #f4e2d9; --doc-hover-2: #ecd2c5; --doc-chip: #f3e3db; --doc-stripe: rgb(93 61 102 / 0.05);
+  --doc-shadow: 0 4px 18px rgb(120 60 80 / 0.09); --doc-shadow-hi: 0 10px 26px rgb(120 60 80 / 0.17);
+  --doc-glass-1: #fcf5f1; --doc-glass-2: #f5e5dc; --doc-glass-3: #ecd4c8;
+}
+:root[data-theme="mint"] {
+  --doc-page: #f1f7f4; --doc-head: rgb(241 247 244 / 0.86); --doc-card: #fbfefd;
+  --doc-line: #dcebe4; --doc-line-2: #c9dfd5; --doc-hover: #dcefe6; --doc-hover-2: #c9e5d8; --doc-chip: #e0efe8; --doc-stripe: rgb(29 92 75 / 0.05);
+  --doc-shadow: 0 4px 18px rgb(29 92 75 / 0.09); --doc-shadow-hi: 0 10px 26px rgb(29 92 75 / 0.17);
+  --doc-glass-1: #f5faf7; --doc-glass-2: #e4f2ec; --doc-glass-3: #d3e9df;
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --doc-page: #10172a; --doc-head: rgb(16 23 42 / 0.86); --doc-card: #18213a;
+  --doc-line: #263254; --doc-line-2: #2f3c62; --doc-hover: #223055; --doc-hover-2: #2b3a66; --doc-chip: #223055; --doc-stripe: rgb(255 255 255 / 0.04);
+  --doc-shadow: 0 4px 18px rgb(0 0 0 / 0.3); --doc-shadow-hi: 0 10px 26px rgb(0 0 0 / 0.42);
+  --doc-glass-1: #1f2a47; --doc-glass-2: #19233d; --doc-glass-3: #141c33;
+}
+/* The page itself takes the theme (dialogs and notices keep their own light look). */
+body.lg-root { --lg-page: var(--doc-page); background: var(--doc-page); }
+:root[data-theme="dusk"] body.lg-root { --lg-ground-1: #f6dccb; --lg-ground-2: #e2b9b4; --lg-ground-3: #9d8fbb; --lg-accent: #8a3d6b; --lg-accent-hi: #a2507f; --lg-thread: #a05582; --lg-shadow: #5d3d66; }
+:root[data-theme="mint"] body.lg-root { --lg-ground-1: #e6f5ef; --lg-ground-2: #bfe2d3; --lg-ground-3: #84bea7; --lg-accent: #17725a; --lg-accent-hi: #23876c; --lg-thread: #2b8b70; --lg-shadow: #1d5c4b; }
+:root[data-theme="night"] body.lg-root { --lg-ground-1: #4a5b84; --lg-ground-2: #2c3a5e; --lg-ground-3: #17213b; --lg-ink: #eef3fb; --lg-ink-soft: #b9c6dc; --lg-scroll-thumb: #b4c3d8; --lg-accent: #3d8fd6; --lg-accent-hi: #56a2e2; --lg-thread: #6aa8e0; --lg-shadow: #050a18; }
+/* The docs' own glass (header, sidebar, tabs, props panel) sits on the page colour. */
+html .lg-nav-glass:not([data-tone]), html .lg-nav-card:not([data-tone]) { --lg-ground-1: var(--doc-glass-1); --lg-ground-2: var(--doc-glass-2); --lg-ground-3: var(--doc-glass-3); }
+
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 80px; }
+body {
+  margin: 0;
+  background: var(--lg-page);
+  color: var(--lg-ink);
+  font: 500 16px/1.55 var(--lg-font);
+  overflow-x: clip;
+}
+a { color: var(--lg-accent); }
+.site-head {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 8px clamp(16px, 4vw, 40px);
+  background: var(--doc-head);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--lg-ink); font-weight: 700; font-size: 19px; text-decoration: none; }
+.site-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.site-nav, .site-theme { --lg-nav-h: 44px; }
+@media (max-width: 720px) { .site-tools { display: contents; } .site-theme { order: 1; margin-left: auto; } .site-nav { order: 2; } }
+.brand-drop { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #bed8ea 45%, #095c99); box-shadow: inset 0 0 0 1.5px #fff, 0 3px 8px rgb(14 60 100 / 0.3); }
+
+.page { max-width: 1212px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) 16px 96px; }
+.hero h1 { margin: 0; font-size: clamp(34px, 5.4vw, 58px); line-height: 1.05; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+.lead { margin: 14px 0 0; max-width: 62ch; color: var(--lg-ink-soft); font-size: 18px; }
+h2 { margin: clamp(44px, 6vw, 72px) 0 6px; font-size: 28px; line-height: 1.2; font-weight: 700; }
+h2 + p { margin: 0 0 18px; color: var(--lg-ink-soft); max-width: 70ch; }
+h3 { margin: 0; font-size: 17px; font-weight: 700; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13.5px; }
+:not(pre) > code { padding: 1px 6px; border-radius: 6px; background: var(--doc-chip); }
+pre { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 16px; background: #10202c; color: #e3eff7; line-height: 1.55; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+.chips li { padding: 4px 14px; border-radius: 15px; background: var(--doc-hover); font-size: 14px; }
+
+.toc { display: flex; gap: 6px; overflow-x: auto; margin: 26px -16px 0; padding: 4px 16px; }
+.toc a { flex: none; display: grid; place-items: center; min-height: 40px; padding: 0 16px; border-radius: 20px; background: var(--doc-hover); color: var(--lg-ink); text-decoration: none; font-size: 15px; }
+.toc a:hover { background: var(--doc-hover-2); }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 26px 16px; }
+.tile { grid-column: span 12; margin: 0; min-width: 0; }
+@media (min-width: 640px) { .tile.s { grid-column: span 6; } }
+@media (min-width: 900px) { .tile.s { grid-column: span 4; } .tile.m { grid-column: span 6; } }
+.stage { display: grid; place-items: center; min-height: 170px; padding: 24px; border-radius: 24px; overflow: hidden; }
+.stage.tall { min-height: 260px; }
+.stage.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
+.tile figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 10px; padding: 0 4px; }
+.tile figcaption p { margin: 2px 0 0; width: 100%; color: var(--lg-ink-soft); font-size: 14.5px; line-height: 1.45; }
+.badges { display: flex; gap: 6px; }
+.badge { padding: 1px 9px; border-radius: 10px; background: var(--doc-hover); font-size: 12px; color: var(--lg-ink-soft); }
+.badge.react { background: #dff2f8; color: #0b6987; }
+.badge.astro { background: #f3e6fb; color: #6b2e8f; }
+details.code { width: 100%; margin-top: 6px; }
+details.code summary { cursor: pointer; color: var(--lg-accent); font-size: 14px; list-style: none; }
+details.code summary::-webkit-details-marker { display: none; }
+details.code summary::before { content: "‹/› "; }
+details.code pre { margin-top: 8px; }
+details.code .tabs { display: grid; gap: 8px; margin-top: 8px; }
+details.code .tabs p { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--lg-ink-soft); }
+
+.split { display: grid; gap: 16px; }
+@media (min-width: 900px) { .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.split > * { min-width: 0; }
+.card { padding: 20px 22px; border-radius: 22px; background: var(--doc-card); box-shadow: var(--doc-shadow); }
+.card p { margin: 6px 0 12px; color: var(--lg-ink-soft); }
+.swatch { height: 76px; border-radius: 18px; box-shadow: inset 0 0 0 1px rgb(16 32 44 / 0.08); }
+.spec { display: grid; place-items: center; height: 110px; border-radius: 20px; background: var(--doc-hover); white-space: nowrap; }
+.box { background: #eef6fb; box-shadow: inset 0 0 0 2px #fff, 0 6px 16px rgb(36 94 145 / 0.2); }
+.examples { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.example-card { display: block; padding: 0; overflow: hidden; border-radius: 24px; background: var(--doc-card); color: var(--lg-ink); text-decoration: none; box-shadow: var(--doc-shadow); transition: transform 0.2s, box-shadow 0.2s; }
+.example-card:hover { transform: translateY(-2px); box-shadow: var(--doc-shadow-hi); }
+.example-card img { display: block; width: 100%; height: 150px; object-fit: cover; }
+.example-card div { padding: 14px 18px 18px; }
+.example-card p { margin: 4px 0 0; color: var(--lg-ink-soft); font-size: 14.5px; }
+
+/* Example pages: the header, then the app in the rest of the window (the header is taller on phones). */
+body.full { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.app { flex: 1 1 0; min-height: 0; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- the showcase's sidebar ---------- */
+.docs { display: grid; grid-template-columns: minmax(0, 1fr); }
+.docs .page { margin: 0; width: 100%; max-width: none; box-sizing: border-box; padding-left: clamp(16px, 3vw, 40px); padding-right: clamp(16px, 3vw, 40px); }
+.side { position: relative; z-index: 10; padding: 14px 16px 6px; background: var(--lg-page); }
+.side-browse {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin-top: 0; padding: 0 16px;
+  border: 0; border-radius: 22px; background: var(--doc-hover); color: var(--lg-ink); font: inherit; font-size: 15px; cursor: pointer;
+}
+.side-browse::after { content: "▾"; transition: rotate 0.2s; }
+.side.is-open .side-browse::after { rotate: 180deg; }
+.side-scroll { display: none; height: 60dvh; margin: 8px -8px 0; }
+.side.is-open .side-scroll { display: flex; }
+
+@media (min-width: 1000px) {
+  .docs { grid-template-columns: 270px minmax(0, 1fr); }
+  .side {
+    position: sticky; top: 60px; align-self: start; height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain;
+    padding: 22px 14px 32px 18px; border-bottom: 0;
+  }
+  .side { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+  .side-browse { display: none; }
+  .side-scroll { display: flex; flex: 1; height: auto; margin-top: 0; margin-bottom: 0; }
+}
+
+/* ---------- component pages ---------- */
+.page h1 { margin: 0; font-size: clamp(32px, 4.6vw, 50px); line-height: 1.08; font-weight: 700; letter-spacing: -0.015em; }
+.doc-group { margin: 0 0 6px; color: var(--lg-accent); font-size: 15px; font-weight: 700; }
+.doc-also { color: var(--lg-ink-soft); font-size: 0.5em; font-weight: 500; letter-spacing: 0; }
+.doc > h2 { margin-top: 48px; }
+.pg { display: grid; gap: 18px; min-width: 0; margin-top: 32px; }
+.pg [hidden] { display: none !important; }
+.pg-tabs { justify-self: start; max-width: 100%; }
+.props-note { margin: 0; padding: 12px 14px; border-top: 1px solid var(--doc-line); color: var(--lg-ink-soft); font-size: 14px; }
+.pg-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 1100px) { .pg-top { grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr); gap: 24px; } }
+.pg-preview { display: grid; min-width: 0; }
+.pg-stage { position: relative; display: grid; overflow: hidden; border-radius: 28px; box-shadow: var(--doc-shadow); }
+.pg-plain { background: linear-gradient(160deg, var(--doc-card), var(--doc-page)); }
+.pg-center { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; padding: 18px; }
+/* Clear glass over a picture needs bold, bright labels. */
+.pg-on-media .lg-button[data-glass="clear"] { color: #fff; font-weight: 700; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.35)); }
+.pg-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pg-note { max-width: 100%; overflow: hidden; color: var(--lg-ink-soft); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.pg-icons { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; padding: 12px; list-style: none; color: var(--lg-ink-soft); }
+.pg-icons li { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; }
+.pg-icons li[aria-current] { background: var(--doc-hover); color: var(--lg-ink); }
+
+.pg-controls { display: grid; gap: 14px; align-content: start; padding: 16px; border-radius: 28px; box-shadow: var(--doc-shadow); background: var(--doc-card); /* A plain card: only the controls on it are glass. */ --lg-ground-1: var(--doc-card); --lg-ground-2: var(--doc-card); --lg-ground-3: var(--doc-card); }
+/* Reset sits 6px from the panel's corner, so its 22px radius nests in the panel's 28px (concentric). */
+.pg-controls-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin: -10px -10px 0 0; }
+.pg-controls-head strong { font-size: 15px; }
+.pg-field { display: grid; gap: 6px; min-width: 0; }
+.pg-label { display: flex; justify-content: space-between; gap: 8px; color: var(--lg-ink-soft); font-size: 13px; font-weight: 700; }
+.pg-label output { color: var(--lg-ink); font-variant-numeric: tabular-nums; }
+.pg-seg { justify-self: start; max-width: 100%; }
+.pg-select { --lg-nav-h: 42px; justify-self: start; }
+.pg-seg .lg-segment { min-width: 0; height: 38px; padding-inline: 12px; font-size: 14px; }
+.pg-slider { --lg-knob: 34px; justify-self: stretch; }
+.pg-bools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-bools .pg-field { display: block; }
+.pg-input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--doc-line-2); border-radius: 12px; background: var(--doc-card); color: var(--lg-ink); font: inherit; font-size: 15px; }
+.pg-input:focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 1px; }
+
+.pg-code { display: grid; gap: 10px; min-width: 0; }
+.pg-code-box { position: relative; min-width: 0; }
+/* Copy sits 6px from the corner: its 22px radius nests in the box's 28px (concentric). */
+.pg-code-box .pg-pre { padding: 20px 140px 20px 22px; border-radius: 28px; }
+.pg-copy { position: absolute; top: 2px; right: 2px; padding: 4px; border-radius: 28px; }
+.usage-switch { justify-self: start; padding: 4px; border-radius: 36px; }
+.usage-switch .lg-segment { min-width: 92px; height: 46px; font-size: 15px; }
+.pg-pre { margin: 0; padding: 16px 18px; border-radius: 16px; background: #0d1117; color: #e6edf3; font-size: 13.5px; line-height: 1.6; tab-size: 2; }
+.hl-c { color: #8b949e; }
+.hl-s { color: #a5d6ff; }
+.hl-t { color: #7ee787; }
+.hl-a { color: #79c0ff; }
+.hl-k { color: #ff7b72; }
+.hl-n { color: #79c0ff; }
+.props-wrap { overflow-x: auto; border-radius: 18px; background: var(--doc-card); box-shadow: var(--doc-shadow); }
+.props { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.props th, .props td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--doc-line); }
+.props th { color: var(--lg-ink-soft); font-size: 13px; font-weight: 700; }
+.props tr:last-child td { border-bottom: 0; }
+.props td:first-child code { white-space: nowrap; font-weight: 700; }
+.props td:nth-child(2) { min-width: 160px; }
+.events { padding-left: 20px; }
+.doc-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; }
+.doc-pager a { display: grid; gap: 2px; min-width: 0; padding: 14px 18px; border-radius: 18px; background: var(--doc-card); color: var(--lg-ink); font-weight: 700; text-decoration: none; box-shadow: var(--doc-shadow); }
+.doc-pager a:hover { box-shadow: var(--doc-shadow-hi); }
+.doc-pager small { color: var(--lg-ink-soft); font-weight: 500; }
+.doc-pager .next { text-align: right; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.icon-grid li { display: grid; justify-items: center; gap: 8px; padding: 16px 6px; border-radius: 16px; background: var(--doc-card); box-shadow: var(--doc-shadow); }
+.icon-grid code { font-size: 12px; background: none; }
+/* 8px all round; the scroll area keeps the same 8px between the rows and its scrollbar. */
+.demo-rows { display: grid; gap: 4px; margin: 0; padding: 8px 0 8px 8px; list-style: none; }
+.demo-rows li { padding: 12px 14px; border-radius: 12px; }
+.demo-rows li:nth-child(odd) { background: var(--doc-stripe); }
+.cards-group { margin: 26px 0 10px; color: var(--lg-ink-soft); font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase; }
+.cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.card-link { display: grid; gap: 4px; padding: 16px 18px; border-radius: 20px; background: var(--doc-card); color: var(--lg-ink); text-decoration: none; box-shadow: var(--doc-shadow); transition: transform 0.2s, box-shadow 0.2s; }
+.card-link:hover { transform: translateY(-2px); box-shadow: var(--doc-shadow-hi); color: var(--lg-ink); }
+.card-link span { color: var(--lg-ink-soft); font-size: 14.5px; line-height: 1.4; }
+kbd { padding: 1px 6px; border-radius: 6px; background: var(--doc-hover); font: 600 12px ui-monospace, Menlo, monospace; }
+
+.demo-tabs { display: grid; gap: 12px; }
+.demo-tab { padding: 18px 20px; border-radius: 18px; background: var(--doc-card); box-shadow: var(--doc-shadow); }
+.demo-tab[hidden] { display: none; }
+
+
+/* ---------- search in the header and the ⌘K menu ---------- */
+.site-search { --lg-ground-1: var(--doc-page); --lg-ground-2: var(--doc-page); --lg-ground-3: var(--doc-page); flex: 0 1 300px; padding: 4px; margin: -4px 0; border-radius: 28px; background: transparent; }
+.site-search-btn { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 40px; padding: 0 8px 0 14px; border: 0; border-radius: 20px; background: none; color: var(--lg-ink-soft); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.site-search-btn span { flex: 1; }
+.site-search-key { padding: 2px 7px; border-radius: 8px; background: var(--doc-hover); color: var(--lg-ink-soft); font: 600 12px/1.4 ui-monospace, Menlo, monospace; }
+.lg-surface:not(.lg-live) .site-search-btn { background: var(--doc-card); box-shadow: inset 0 0 0 1.5px var(--doc-line-2); }
+@media (max-width: 720px) { .site-search { order: 3; flex: 1 1 100%; margin: 0; } }
+
+
+/* Reduce Transparency: the header is solid instead of see-through. */
+@media (prefers-reduced-transparency: reduce) {
+  .site-head { background: var(--doc-page); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ---------- guide pages ---------- */
+.guide > h2 { margin: 44px 0 12px; }
+.guide > h2 + p { margin: 0 0 14px; }
+.guide > .lead { margin-bottom: 8px; }
+.code-switch { display: grid; gap: 12px; min-width: 0; }
+.code-tabs { --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil); justify-self: start; max-width: 100%; padding: 4px; margin: -4px; border-radius: 36px; background: transparent; }
+.code-tabs .lg-segment { min-width: 0; height: 42px; padding-inline: 16px; font-size: 15px; }
+.code-switch > p { margin: 0; color: var(--lg-ink-soft); }
+.code-switch [hidden] { display: none; }
+
+/* ---------- the page backdrop: one photo per theme behind every page ----------
+   The library draws it inside every surface at its place on the screen (--lg-backdrop),
+   so the glass bends the same picture the page shows. Text sits on frosted panels. */
+:root { --doc-backdrop: var(--doc-bg-sky); --doc-panel: rgb(244 247 249 / 0.9); --doc-veil: rgb(244 247 249 / 0.6); }
+:root[data-theme="dusk"] { --doc-backdrop: var(--doc-bg-dusk); --doc-panel: rgb(250 243 239 / 0.9); --doc-veil: rgb(250 243 239 / 0.6); }
+:root[data-theme="mint"] { --doc-backdrop: var(--doc-bg-mint); --doc-panel: rgb(241 247 244 / 0.9); --doc-veil: rgb(241 247 244 / 0.6); }
+:root[data-theme="night"] { --doc-backdrop: var(--doc-bg-night); --doc-panel: rgb(16 23 42 / 0.88); --doc-veil: rgb(16 23 42 / 0.55); }
+body.lg-root { --lg-backdrop: var(--doc-backdrop); background: var(--doc-page) var(--doc-backdrop) center / cover fixed no-repeat; }
+/* The header shows the same photo, fixed, so the glass on it matches, and content scrolling under it fades out. */
+.site-head { background: var(--doc-backdrop) center / cover fixed no-repeat; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Text and tables sit on frosted panels; the docs' own controls there keep a flat ground. */
+.docs { gap: 24px; padding: 8px 20px 20px; }
+.docs .page, .side { border-radius: 28px; background: var(--doc-panel); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); box-shadow: 0 10px 40px rgb(10 30 60 / 0.16); }
+/* The sidebar is frosted glass, like Apple's: the photo blurred and tinted, with its drops on top.
+   The list's glass draws the same blur and tint as the CSS around it, so they match. */
+.side { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+/* One layer draws the whole sidebar: the list's glass surface is the panel (a CSS rim around it would frost differently). */
+.side .lg-sidenav > .lg-scroll { border-radius: 28px; box-shadow: 0 10px 40px rgb(10 30 60 / 0.16); }
+/* Until the glass draws, the same frost in CSS (the glass then covers it). */
+.side .lg-sidenav > .lg-scroll, .site-head .lg-nav-card { background: var(--doc-veil); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+.side .lg-sidenav, .site-head .lg-nav-card { --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil); }
+/* Glass inside the content panel keeps its own ground; the header, its menus and the sidebar show the page photo. */
+.docs .page { --lg-backdrop: none; }
+/* The example apps keep their own grounds. */
+body.full > :not(.site-head) { --lg-backdrop: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .docs .page, .side { background: var(--doc-page); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (min-width: 1000px) {
+  .side { top: 66px; height: calc(100dvh - 80px); }
+}
+@media (min-width: 1000px) {
+  .side { padding: 0; }
+}
+
+/* Example pages: the header has the app's ground (its tone, set by scripts/example-head.ts), not the page photo. */
+body.full .site-head { --lg-backdrop: none; background: linear-gradient(125deg, var(--lg-ground-1), var(--lg-ground-2) 50%, var(--lg-ground-3)) fixed; }
+/* …and the glass on it takes that ground too (the docs otherwise give it the page colours). */
+body.full .site-head .lg-nav-glass, body.full .site-head .lg-nav-card, body.full .site-head .site-search { --lg-ground-1: inherit; --lg-ground-2: inherit; --lg-ground-3: inherit; --lg-backdrop: none; }
+
+.credits { margin: 0; padding-left: 20px; color: var(--lg-ink-soft); }
+.credits li { margin: 4px 0; }
+
+/* Desktop: the content panel stays put under the header and scrolls inside, so its rounded corners
+   are never cut by the header's edge. */
+@media (min-width: 1000px) {
+  body:not(.full) { height: 100dvh; overflow: hidden; }
+  .docs { height: calc(100dvh - 60px); box-sizing: border-box; }
+  .docs .page { height: 100%; box-sizing: border-box; }
+  .side { position: relative; top: auto; height: 100%; }
+}
+
+.guide h3 { margin: 24px 0 8px; }
+/* The content panel is the same frosted material as the sidebar: the photo blurred under the same veil. */
+.docs .page { background: var(--doc-veil); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+/* The panel is the frosted card; its content scrolls in .page-scroll and fades out at the top and bottom
+   edges (Apple's scroll edge effect) instead of being cut. */
+.docs .page { padding: 0; overflow: hidden; }
+.docs .page-scroll { box-sizing: border-box; padding: clamp(24px, 4vw, 44px) clamp(16px, 3vw, 40px) 96px; }
+@media (min-width: 1000px) {
+  .docs .page-scroll {
+    height: 100%; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 24px;
+    -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
+    mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  }
+  /* Content melts as it reaches the edge: a strip that blurs what scrolls under it, strongest at the edge. */
+  .docs .page { position: relative; }
+  .docs .page::before, .docs .page::after {
+    content: ""; position: absolute; left: 0; right: 0; z-index: 2; height: 64px; pointer-events: none;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .docs .page::before {
+    top: 0; border-top-left-radius: 28px;
+    -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent); mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent);
+  }
+  .docs .page::after {
+    bottom: 0; border-bottom-left-radius: 28px;
+    -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.55) 55%, #000); mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.55) 55%, #000);
+  }
+}
+/* Its scrollbar: thin, no track (nothing square against the rounded corners), in the sidebar thumb's colour. */
+.docs .page-scroll { scrollbar-width: thin; scrollbar-color: var(--lg-scroll-thumb, #65798a) transparent; }
+.docs .page-scroll::-webkit-scrollbar { width: 8px; }
+.docs .page-scroll::-webkit-scrollbar-track { background: transparent; margin: 28px 0; }
+.docs .page-scroll::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 8px; background: var(--lg-scroll-thumb, #65798a) padding-box; }
+/* Highlighted code (Astro's Code, Shiki) looks like the other code blocks. */
+pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 13.5px; line-height: 1.6; }
+
+/* Cards inside the frosted panel are a lighter tint of the same material, not opaque white:
+   plain cards are see-through; glass surfaces (which draw their own ground) show the photo,
+   blurred, under a lighter veil. */
+:root { --doc-card-glass: rgb(255 255 255 / 0.42); --doc-card-veil: rgb(248 250 252 / 0.74); }
+:root[data-theme="dusk"] { --doc-card-glass: rgb(255 250 247 / 0.42); --doc-card-veil: rgb(252 246 242 / 0.74); }
+:root[data-theme="mint"] { --doc-card-glass: rgb(250 255 252 / 0.42); --doc-card-veil: rgb(245 250 247 / 0.74); }
+:root[data-theme="night"] { --doc-card-glass: rgb(255 255 255 / 0.06); --doc-card-veil: rgb(28 38 64 / 0.72); }
+.docs :is(.card, .example-card, .props-wrap, .doc-pager a, .icon-grid li, .card-link, .demo-tab) { background: var(--doc-card-glass); }
+.docs .pg-plain { background: var(--doc-card-glass); }
+.docs .pg-controls { background: var(--doc-card-veil); --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-card-veil); }
+
+/* The home stage has no panel of its own: its glass sits on the same frosted photo as the page. */
+.docs .home-stage {
+  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil);
+  background: transparent; box-shadow: none; border-radius: 0;
+  /* No edge to see: the stage fades into the page on every side. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent), linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent), linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-composite: intersect;
+}
+
+/* Colour controls in the playground: a swatch you press to pick, its name and value. */
+.pg-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.pg-color { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.pg-color > span { display: grid; gap: 1px; min-width: 0; }
+.pg-color output { font: 500 12px/1.3 ui-monospace, "SF Mono", Menlo, monospace; color: var(--lg-ink); }
+.pg-color input[type="color"] { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+.pg-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.pg-color input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 10px; }
+.pg-color input[type="color"]::-moz-color-swatch { border: 0; border-radius: 10px; }
+
+/* The colour tokens: one compact row each, chip, name and token, value. */
+.tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin: 12px 0 24px; padding: 0; list-style: none; }
+.tokens li { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 16px; background: var(--doc-card-glass); box-shadow: var(--doc-shadow); }
+.token-chip { flex: none; width: 40px; height: 40px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); }
+.token-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.token-text strong { font-size: 14px; }
+.token-text code { white-space: nowrap; font-size: 12px; color: var(--lg-ink-soft); background: none; padding: 0; }
+.token-value { font: 500 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--lg-ink-soft); }
+
+/* The changelog: each version on a rail (number, date, links) beside its notes. */
+.release { display: grid; gap: 8px 40px; padding: 28px 0; border-top: 1px solid var(--doc-line, rgb(16 32 44 / .1)); }
+.release:first-of-type { border-top: 0; padding-top: 0; margin-top: 32px; }
+@media (min-width: 760px) { .release { grid-template-columns: 150px minmax(0, 1fr); } .release-rail { position: sticky; top: 24px; align-self: start; } }
+.release-rail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+@media (min-width: 760px) { .release-rail { flex-direction: column; align-items: flex-start; } }
+.release-rail h2 { margin: 0; font-size: 26px; }
+.release-rail h2 a { color: inherit; text-decoration: none; }
+.release-rail h2 a:hover { text-decoration: underline; }
+.release-rail time, .release-when { color: var(--lg-ink-soft); font-size: 14px; }
+.release-tag { padding: 2px 10px; border-radius: 999px; background: var(--lg-accent); color: #fff; font-size: 12px; font-weight: 700; }
+.release-links { margin: 0; font-size: 14px; }
+.release-body > p:first-child { margin-top: 0; }
+.release-body h3 { margin: 22px 0 8px; font-size: 15px; }
+.release-body h3:first-child { margin-top: 0; }
+.release-list { margin: 0; padding-left: 20px; }
+.release-list li { margin: 5px 0; }
+.release-list.plain { padding: 0; list-style: none; }
+.release-list.plain li { margin: 7px 0; color: var(--lg-ink-soft); }
+.release-list.plain strong { color: var(--lg-ink); margin-right: 4px; }
+.change-name { color: var(--lg-ink); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13.5px; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--lg-accent) 35%, transparent); }
+.change-name:hover { color: var(--lg-accent); border-bottom-color: currentColor; }
+
+/* The SideNav playground's panel: a sidebar, or (compact) a tab bar; the attribute switches it, so the
+   change morphs as one view transition. */
+.pg-sidenav { width: 240px; height: var(--pg-h, 320px); border-radius: 22px; overflow: hidden; box-shadow: var(--doc-shadow); }
+.pg-sidenav[data-compact] { width: auto; height: auto; border-radius: 999px; }
+
+/* No glass on glass: the props sit on the content panel itself, with no card of their own. Their surface
+   (needed for the glass controls) draws the same frosted photo as the panel, and its edges fade, so
+   nothing shows where it ends. On/off settings are switches in rows; only actions are tinted. */
+.docs .pg-controls {
+  padding: 20px 18px; border-radius: 0; box-shadow: none; background: transparent;
+  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-composite: intersect;
+}
+.docs .pg-controls-head { margin: 0; }
+.pg-bools { display: grid; gap: 10px; }
+.pg-bools .pg-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.pg-switch .pg-label { flex: 1; }
+/* The code tabs' small surface blends into the panel the same way. */
+.docs .code-tabs {
+  padding: 10px; margin: -10px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent), linear-gradient(transparent, #000 8px, #000 calc(100% - 8px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent), linear-gradient(transparent, #000 8px, #000 calc(100% - 8px), transparent);
+  mask-composite: intersect;
+}
+/* The props column is a real column now: a little larger type and more room between settings. */
+.docs .pg-controls { gap: 18px; }
+.docs .pg-controls .pg-label { font-size: 14px; }
+.docs .pg-controls-head strong { font-size: 17px; }
+
+/* Props as an inspector: the name on the left, the control filling the right, one row each. Settings
+   for the demo itself sit apart, under Preview. */
+.docs .pg-controls .pg-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); align-items: center; gap: 12px; }
+.docs .pg-controls .pg-row .pg-label { display: block; overflow-wrap: anywhere; }
+.pg-ctl { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pg-ctl > .pg-seg { flex: 1; }
+.pg-ctl > .pg-seg .lg-segment { flex: 1; justify-content: center; }
+.pg-ctl > .pg-select { justify-self: start; }
+.pg-ctl > .pg-input { flex: 1; width: auto; }
+.pg-ctl-slider .pg-slider { flex: 1; min-width: 0; }
+.pg-ctl-slider output { flex: none; width: 4.4em; text-align: right; font-size: 13px; font-weight: 700; color: var(--lg-ink); font-variant-numeric: tabular-nums; }
+.pg-group { display: grid; gap: 14px; }
+.pg-group-stage { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--doc-line, rgb(16 32 44 / .1)); }
+.pg-group-title { margin: 0; color: var(--lg-ink-soft); font-size: 13px; font-weight: 700; }
+
+/* Preview width: full, a tablet or a phone, or drag the corner. */
+.pg-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.pg-sizes { display: flex; justify-content: center; }
+.pg-size-seg { --lg-seg-h: 36px; }
+.pg-size-seg .lg-segment { height: 36px; padding-inline: 14px; font-size: 13px; }
+.pg-size-now { color: var(--lg-ink-soft); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pg-frame { display: grid; justify-self: center; width: 100%; max-width: 100%; min-width: 320px; resize: horizontal; overflow: hidden; border-radius: 28px; transition: width 0.3s; }
+.pg-frame > * { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .pg-frame { transition: none; } }
+/* The playground's tabs, and Reset at the other end of the same row. */
+.pg-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.docs .pg-reset { justify-self: auto; }
+
+/* A component's name, in glass letters on the page photo above the panel. The strip is a surface that
+   draws the same photo, unblurred, so only the letters show: they bend the photo behind them. */
+.docs-main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; min-width: 0; min-height: 0; }
+.page-title {
+  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 0px; --lg-backdrop-veil: transparent;
+  background: transparent; box-shadow: none; border-radius: 0; padding: 0 8px;
+}
+.page-title h1 { margin: 0; line-height: 1; }
+.page-title .lg-glass-text { font-size: clamp(46px, 6vw, 78px); font-weight: 800; letter-spacing: -0.01em; padding: 2px 0 6px; }
+@media (min-width: 1000px) {
+  .docs-main { height: 100%; }
+  .docs-main .page { height: auto; min-height: 0; }
+}
+.page-title + .page .page-scroll { padding-top: 22px; }
+/* Room for the letters' tails (y, g, p), which the glass draws inside the strip. */
+.page-title .lg-glass-text { padding-bottom: 14px; line-height: 1.05; }
+/* The sidebar's scroll edge dissolves into the sidebar's own veil. */
+.side .lg-scroll { --lg-scroll-edge-tint: var(--doc-veil); }
+
+/* Previous and next, as glass buttons on the photo below the panel (navigation floats; it isn't content).
+   The strip draws the same photo, unblurred, so only the buttons show. */
+.docs-main:has(.page-pager) { grid-template-rows: auto minmax(0, 1fr) auto; }
+.page-pager {
+  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 0px; --lg-backdrop-veil: transparent;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: transparent; box-shadow: none; border-radius: 0; padding: 6px 4px 2px;
+}
+.page-pager .lg-button { text-decoration: none; }
+.page-pager .lg-button { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; padding-inline: 18px; }
+
+/* Page transitions (cross-document view transitions, no script): the header and sidebar stay put; the
+   title and the content panel lift out and rise in. Browsers without them just load the page. */
+@view-transition { navigation: auto; }
+.site-head { view-transition-name: site-head; }
+.side { view-transition-name: site-side; }
+.page-title { view-transition-name: page-title; }
+.docs .page { view-transition-name: page-panel; }
+.page-pager { view-transition-name: page-pager; }
+::view-transition-old(page-panel), ::view-transition-old(page-title) { animation: lg-page-out 0.16s ease-in both; }
+::view-transition-new(page-panel), ::view-transition-new(page-title) { animation: lg-page-in 0.42s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
+::view-transition-new(page-title) { animation-delay: 0.04s; }
+::view-transition-group(site-head), ::view-transition-group(site-side) { animation: none; }
+@keyframes lg-page-out { to { opacity: 0; transform: translateY(-8px) scale(0.99); } }
+@keyframes lg-page-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+/* Room for the glass buttons' shadows (the strip's surface draws only inside its own box), and the
+   panel's scroll-edge strips run its full width so no seam shows at the right edge. */
+.page-pager { padding: 8px 6px 22px; margin-bottom: -16px; }
+.docs .page::before { border-top-right-radius: 28px; }
+.docs .page::after { border-bottom-right-radius: 28px; }
+/* The panel sits above the title and pager strips, so its shadow falls over them instead of being cut. */
+.docs-main .page { position: relative; z-index: 1; }
+.page-title, .page-pager { position: relative; z-index: 0; }

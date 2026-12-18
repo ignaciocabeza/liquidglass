@@ -1,0 +1,10 @@
+---
+// A row in a Popover's menu.
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'button'> {
+  href?: string;
+}
+const { href, class: className, ...rest } = Astro.props;
+---
+{href ? <a role="menuitem" href={href} class:list={['lg-menu-item', className]}><slot /></a> : <button type="button" role="menuitem" class:list={['lg-menu-item', className]} {...rest}><slot /></button>}

@@ -1,0 +1,48 @@
+---
+import TokenList from '../docs/TokenList.tsx';
+import PlaygroundIsland from '../docs/playground/Island.tsx';
+import Docs from '../layouts/Docs.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const initial: [string, string, string][] = [
+  ['Ground 1', '--lg-ground-1', '#e3eff7'],
+  ['Ground 2', '--lg-ground-2', '#bed8ea'],
+  ['Ground 3', '--lg-ground-3', '#8fb6d2'],
+  ['Ink', '--lg-ink', '#10202c'],
+  ['Accent', '--lg-accent', '#095c99'],
+  ['Thread', '--lg-thread', '#2678b5'],
+  ['Danger', '--lg-danger', '#c22b1c'],
+  ['Shadow', '--lg-shadow', '#245e91'],
+  ['Text yellow', '--lg-yellow', '#ffd84d'],
+  ['Page', '--lg-page', '#f4f7f9'],
+];
+---
+<Docs title="Theming and tokens · liquidglass" description="Tones, colours and the tokens behind the liquid glass look.">
+  <h1>Theming and tokens</h1>
+    <p class="lead">Pick a ready-made <code>tone</code>, or set the colours as CSS custom properties on any surface.</p>
+    <PlaygroundIsland client:load slug="theme" name="Theme" props={[]} />
+
+    <h2 id="colour">Using colour</h2>
+    <ul>
+      <li>Tint only the primary action: one filled button, such as Buy or View bag. When everything is tinted nothing stands out.</li>
+      <li>Put colour in the content, not in the glass. The glass takes its colour from what is behind it.</li>
+    </ul>
+    <p>More in <a href={`${base}guidelines/#tint`}>Guidelines</a>.</p>
+
+    <h2 id="foundations">Foundations</h2>
+    <p>The design tokens, all CSS custom properties. The colours are the ones the playground above shows.</p>
+    <h3>Colour</h3>
+    <TokenList client:load initial={initial} />
+    <h3>Type, radius and size</h3>
+    <div class="grid">
+      <figure class="tile m" style="margin:0"><div class="spec"><span style="font-weight:700;font-size:clamp(26px,4vw,40px)">Beach weekend</span></div><figcaption><h3>Title</h3><p>M PLUS Rounded 1c, 700 (the font is yours to load; see Use it)</p></figcaption></figure>
+      <figure class="tile s" style="margin:0"><div class="spec"><span style="font-size:16px">Save video</span></div><figcaption><h3>Button text</h3><p>16 px, 500</p></figcaption></figure>
+      <figure class="tile s" style="margin:0"><div class="spec"><span style="font-size:13px">Slow morning</span></div><figcaption><h3>Small label</h3><p>13 px, 500</p></figcaption></figure>
+      {[[10, 'Clip', '--lg-radius-clip'], [20, 'Selection pane', '--lg-radius-pane'], [22, 'Picture, menu', '--lg-radius-panel'], [28, 'Button', 'round']].map(([r, n, t]) => (
+        <figure class="tile s" style="margin:0"><div class="spec"><div class="box" style={`width:104px;height:60px;border-radius:${r}px`}></div></div><figcaption><h3>Radius {r}</h3><p>{n} · <code>{t}</code></p></figcaption></figure>
+      ))}
+      {[[56, 'Button', '--lg-size'], [48, 'Clip strip', ''], [40, 'Toolbar button', ''], [26, 'Object line, live', '']].map(([h, n, t]) => (
+        <figure class="tile s" style="margin:0"><div class="spec"><div class="box" style={`width:112px;height:${h}px;border-radius:28px;display:grid;place-items:center`}>{h}</div></div><figcaption><h3>Height {h}</h3><p>{n}{t && <Fragment> · <code>{t}</code></Fragment>}</p></figcaption></figure>
+      ))}
+    </div>
+
+</Docs>
