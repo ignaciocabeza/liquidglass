@@ -43,17 +43,16 @@ Node 20 or later (24 in `.nvmrc`), pnpm (`corepack enable`).
 
 1. Set `version` in `packages/liquidglass/package.json` and add a `CHANGELOG.md` entry.
 2. `repository`, `homepage` and `bugs` point at `github.com/ignaciocabeza/liquidglass` and its Pages site; change them if the code lives elsewhere.
-3. The first release is published by hand, from your machine, with two-factor authentication on
-   your npm account:
-   ```sh
-   pnpm install && pnpm build && pnpm test
-   cd packages/liquidglass && npm publish --access public
-   ```
-4. Then let GitHub publish the next ones without any npm token: on npmjs.com, open the package's
-   Settings → Trusted publishing, add GitHub Actions with this repository, the workflow
-   `release.yml` and the environment `npm`, and allow `npm publish`. From then on, pushing a tag
-   `v<version>` publishes it through `.github/workflows/release.yml`, with provenance. Add
-   required reviewers to the `npm` environment on GitHub to approve each release.
+3. Publish from your machine with `make publish`. On a clean, pushed `main`, it checks that the
+   version is new and dated in the changelog, logs you in to npm if needed, runs the build, tests,
+   typecheck and `publint`, lists the package contents, asks before publishing, then publishes and
+   pushes the tag `v<version>`. `make pack` does everything up to the upload.
+4. Or let GitHub publish without any npm token: on npmjs.com, open the package's Settings →
+   Trusted publishing, add GitHub Actions with this repository, the workflow `release.yml` and the
+   environment `npm`, and allow `npm publish`. Then pushing a tag `v<version>` publishes it through
+   `.github/workflows/release.yml`, with provenance. That workflow skips versions already on npm,
+   so the tag `make publish` pushes doesn't publish twice. Add required reviewers to the `npm`
+   environment on GitHub to approve each release.
 
 `prepublishOnly` runs the typecheck, the tests and the build, so a broken package can't be published.
 
