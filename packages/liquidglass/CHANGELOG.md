@@ -2,6 +2,18 @@
 
 Notable changes to liquidglass. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Pictures that hold still under the glass are no longer painted and sent to the GPU again each time the glass steps its sharpness down to keep up its frame rate.
+- Big clear glass shows the picture under it as it is: the dimming of bright pictures, and the dark halo around clear glass, now fade out with size (full for a button, none past about 180px across). A `Pane` never dims, so white text under a selected pane stays white over video.
+
+### Added
+
+- The `Media` type (`Frame.media`'s items) is exported, for apps that call `Renderer.draw` themselves.
+- `--lg-clear-dim` (0 to 1) sets how much small clear glass dims bright pictures; `data-glass-dim="0"` on a group or drop turns it off there.
+
 ## 0.2.0 - 2026-12-18
 
 ### Added

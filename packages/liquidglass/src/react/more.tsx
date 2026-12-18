@@ -125,6 +125,7 @@ export const Pane = forwardRef<HTMLDivElement, PaneProps>(function Pane(
       data-glass-group="clear"
       data-glass-merge="16"
       data-glass-runny="0"
+      data-glass-dim="0"
       data-shape={shape && shape !== 'rounded' ? shape : undefined}
       data-sized={sized ? '' : undefined}
       data-pane-bounds={typeof bounds === 'string' ? bounds : undefined}

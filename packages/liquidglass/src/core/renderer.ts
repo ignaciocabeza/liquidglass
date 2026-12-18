@@ -33,6 +33,11 @@ export interface Island {
   /** 0 to 1: how far the whole island, as one shape, has filled with the accent colour. */
   flood?: number;
   /**
+   * 0 to 1: how much clear glass may dim the picture under it (default 1). It also fades out with size:
+   * full for a button, none past about 180px across, so big glass shows the picture as it is.
+   */
+  dim?: number;
+  /**
    * Text made of glass (kind 'text'): its letters drawn soft (blurred) in white on `canvas`, which
    * covers x, y, w, h (CSS pixels, in the surface); `spread` is how far the blur reaches. Bump
    * `version` when the canvas changes.
@@ -63,6 +68,8 @@ export interface Theme {
   /** Reduce Transparency: 1 makes the glass nearly solid, in solidColor. */
   solid?: number;
   solidColor?: RGB;
+  /** How much clear glass dims bright pictures, 0 to 1 (--lg-clear-dim). Default 1. */
+  clearDim?: number;
   /** Increase Contrast: 1 strengthens the rim and draws an edge line in edgeColor. */
   contrast?: number;
   edgeColor?: RGB;
@@ -148,6 +155,7 @@ const NAMES = [
   'SOLIDC',
   'CONTRAST',
   'EDGE',
+  'DIM',
   // COPY and MEDIA (live pictures laid over the layer).
   'src',
   'CS',
@@ -676,7 +684,7 @@ export class Renderer {
     }
   }
 
-  private island({ kind, drops, merge, flood = 0, glyph }: Island, frame: Frame): void {
+  private island({ kind, drops, merge, flood = 0, glyph, dim = 1 }: Island, frame: Frame): void {
     const { gl, boxes, looks } = this;
     const { at } = this.glass;
     const { scale, height } = frame;
@@ -706,10 +714,12 @@ export class Renderer {
     }
     let [left, top, right, bottom] = [1e9, 1e9, -1e9, -1e9];
     let thick = 0;
+    let across = 0;
     here.forEach((d, i) => {
       boxes.set([d.x, d.y, d.w, d.h], i * 4);
       looks.set([d.fill ?? 0, (d.magnify ? 2 : 0) + (d.red ?? 0), d.r ?? 31, (d.pale ? 2 : 0) + Math.min(1, Math.max(0, d.level ?? 1))], i * 4);
       thick = Math.max(thick, Math.min(d.w, d.h));
+      across = Math.max(across, 2 * Math.sqrt(d.w * d.h));
       left = Math.min(left, d.x - d.w);
       right = Math.max(right, d.x + d.w);
       top = Math.min(top, d.y - d.h);
@@ -739,6 +749,9 @@ export class Renderer {
     gl.uniform1f(at.kind, KINDS[kind]);
     // Big glass (a menu, a sidebar: half its short side past ~24px) reads as a thicker material.
     gl.uniform1f(at.THICK, Math.min(1, Math.max(0, (thick - 24) / 70)));
+    // Clear glass dims bright pictures so a small control's symbol stays legible; big glass doesn't.
+    const small = 1 - Math.min(1, Math.max(0, (across - 90) / 90));
+    gl.uniform1f(at.DIM, Math.min(1, Math.max(0, dim)) * small * (frame.theme.clearDim ?? 1));
     gl.uniform3f(at.flood, flood, top - merge / 4, bottom + merge / 4);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

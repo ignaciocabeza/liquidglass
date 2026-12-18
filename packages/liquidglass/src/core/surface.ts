@@ -659,6 +659,7 @@ export class Surface {
     const milk = css.getPropertyValue('--lg-milk').trim();
     this.theme.milk = milk === '' || milk === 'auto' ? -1 : clamp(num(milk, 1), 0, 1);
     const is = (name: string, word: string): boolean => css.getPropertyValue(name).trim() === word;
+    this.theme.clearDim = clamp(num(css.getPropertyValue('--lg-clear-dim').trim() || null, 1), 0, 1);
     this.effects = { lean: !is('--lg-lean', 'none'), glow: !is('--lg-glow', 'none'), ink: !is('--lg-ink-flip', 'none') };
     this.theme.solid = prefers('(prefers-reduced-transparency: reduce)') ? 1 : 0;
     this.theme.solidColor = (light ? avg.map((c) => c + (1 - c) * 0.72) : avg.map((c) => c * 0.82 + 0.05)) as unknown as RGB;
@@ -1267,7 +1268,9 @@ export class Surface {
     // the pixels on a 2x screen): motion hides the softness, and it is drawn sharp
     // again the moment they come to rest (the scale is part of the key).
     // Other live pictures (painted on the layer each frame) are drawn at 1x at most too.
-    const scale = this.paintsMoving || this.paints.some((p) => isLive(p.el) && !onGpu.has(p)) ? Math.min(1, this.scale()) : this.scale();
+    // The glass's own sharpness steps (pace()) don't reach the layer: a picture that holds still is sent once,
+    // sharp, however the glass over it is drawn.
+    const scale = this.paintsMoving || this.paints.some((p) => isLive(p.el) && !onGpu.has(p)) ? Math.min(1, this.scale(false)) : this.scale(false);
     let live = false;
     const parts: string[] = [];
     const boxes: ([number, number, number, number] | null)[] = [];
@@ -1509,10 +1512,14 @@ export class Surface {
    * during continuous motion the glass steps its resolution down, then back up when it can, and draws
    * full again at rest. Steps of 0.25, so the canvas isn't reallocated for every small change.
    */
-  private scale(): number {
+  /**
+   * Device pixels per CSS pixel the glass is drawn at. `paced` (the default) includes the sharpness
+   * pace() trades for frame rate; the still picture layer leaves it out, so a step doesn't send it again.
+   */
+  private scale(paced = true): number {
     const dpr = Math.min(Math.max(1, window.devicePixelRatio || 1), this.options.maxScale ?? 2);
     const budget = Math.sqrt(PIXEL_BUDGET / Math.max(1, this.width * this.height));
-    const s = Math.min(dpr, Math.max(1, budget)) * this.quality;
+    const s = Math.min(dpr, Math.max(1, budget)) * (paced ? this.quality : 1);
     return Math.max(0.5, Math.round(s * 4) / 4);
   }
 
@@ -1628,14 +1635,14 @@ export class Surface {
           const groupKind = p.group.getAttribute('data-glass-group') as Kind | null;
           const kind = groupKind && KIND_NAMES.includes(groupKind) ? groupKind : kindAttr && KIND_NAMES.includes(kindAttr) ? kindAttr : 'glass';
           const merge = num(p.group.getAttribute('data-glass-merge'), 10) + num(p.group.getAttribute('data-glass-runny'), 30) * g.runny;
-          island = { kind, merge, flood: g.flood, drops: [] };
+          island = { kind, merge, flood: g.flood, dim: num(p.group.getAttribute('data-glass-dim'), 1), drops: [] };
           byGroup.set(p.group, island);
           list.push(island);
         }
         island.drops.push(drop);
       } else {
         const kind = kindAttr && KIND_NAMES.includes(kindAttr) ? kindAttr : 'glass';
-        list.push({ kind, merge: 1, drops: [drop] });
+        list.push({ kind, merge: 1, dim: num(p.el.getAttribute('data-glass-dim'), 1), drops: [drop] });
       }
     }
     // Glass the app draws itself (draw()).
@@ -1748,7 +1755,7 @@ export class Surface {
     const bounds: ([number, number, number, number] | null)[] = [];
     for (const island of islands) {
       const here = island.drops.filter((d) => d.w > 0.5 && d.h > 0.5);
-      looks.push(`${island.kind}|${island.merge}|${r(island.flood ?? 0)}|${island.glyph?.version ?? ''}|${here
+      looks.push(`${island.kind}|${island.merge}|${r(island.dim ?? 1)}|${r(island.flood ?? 0)}|${island.glyph?.version ?? ''}|${here
         .map((d) => `${r(d.x)},${r(d.y)},${r(d.w)},${r(d.h)},${d.r},${r(d.fill ?? 0)},${r(d.red ?? 0)},${d.pale ? 1 : 0},${r(d.level ?? 1)},${d.magnify ? 1 : 0}`)
         .join(';')}`);
       if (!here.length) {

@@ -41,6 +41,10 @@ uniform vec2 LDIR; uniform vec4 GLOW;
 // THICK: 0 for small glass up to 1 for big glass (menus, sidebars), which reads as a thicker material:
 // deeper shadow, stronger lensing, softer scatter, and colour from nearby content spilling onto it.
 uniform float THICK;
+// DIM: how much clear glass dims bright pictures under it and around it, 0 to 1. Full for small
+// controls, so their symbols stay legible; none for big glass and frames around content, which show
+// the picture as it is.
+uniform float DIM;
 // Text made of glass: its letters, drawn soft (blurred) into GLYPH over GBOX (x, y, width, height in
 // CSS pixels); the edge is where the blur is half, GSPREAD how far the blur reaches.
 uniform sampler2D glyph; uniform vec4 GBOX; uniform float GSPREAD;
@@ -72,7 +76,7 @@ vec2 cen;float mag;float lv=level(p,cen,mag);
 float s=smoothstep(15.+10.*THICK,-8.,map(p-vec2(0.,6.+8.*THICK)));float dark=0.;vec3 sh=SHD;
 if(s>.01&&d>-PX){dark=(.13+.17*busy(p))*(1.+.6*THICK)*s*s*lv;sh=mix(SHD,world(p)*.55,.35*THICK);}
 // Clear glass over pictures and video dims just around itself, so small controls stay legible.
-float halo=0.;if(kind>1.5&&kind<2.5&&hasLayer>.5&&d>-PX)halo=.26*texture2D(layer,p/V).a*exp(-max(d,0.)/9.)*lv;
+float halo=0.;if(kind>1.5&&kind<2.5&&hasLayer>.5&&d>-PX)halo=.26*DIM*texture2D(layer,p/V).a*exp(-max(d,0.)/9.)*lv;
 if(d>PX){float a=dark+halo*(1.-dark);gl_FragColor=vec4(sh*dark,a);return;}
 vec2 g=vec2(map(p+vec2(.7,0.))-map(p-vec2(.7,0.)),map(p+vec2(0.,.7))-map(p-vec2(0.,.7)));g/=max(length(g),.001);
 float e=clamp(-d/20.,0.,1.),l=pow(1.-e,2.),a=dot(g,LDIR),rim=exp(-pow((d+.95)/.65,2.));vec3 q;
@@ -82,7 +86,7 @@ else if(kind>1.5&&kind<2.5){float z=min(b[0].z,b[0].w);l=pow(1.-clamp(-d/min(12.
 if(l>.02){q.r=world(p+o*.86).r;q.b=world(p+o*1.14).b;}
 float mk=milk(q);
 // Over bright pictures and video (not plain bright ground) clear glass dims itself, as Apple suggests.
-float media=hasLayer>.5?texture2D(layer,(p+o)/V).a:0.;q*=1.-.35*media*smoothstep(.62,.92,dot(q,vec3(.3,.55,.15)));
+float media=hasLayer>.5?texture2D(layer,(p+o)/V).a:0.;q*=1.-.35*DIM*media*smoothstep(.62,.92,dot(q,vec3(.3,.55,.15)));
 q=mix(q,vec3(1.),(.07+.30*l*smoothstep(-.5,1.,a)+.16*l*smoothstep(.1,-1.,a))*mk)+rim*(.16+.84*pow(abs(a),2.5));q=mix(q,SOLIDC,SOLID*.82);}
 else if(kind>2.5&&kind<3.5){q=vec3(0.);for(int i=0;i<8;i++){float t=float(i)*.785;q+=world(p-(g*l*20.+vec2(cos(t),sin(t))*(i-(i/2)*2==0?13.:6.))*lv);}
 q*=.125;q=mix(strong(q,1.25),vec3(1.),(.64+.16*l*smoothstep(-.1,1.,g.y))*milk(q))+rim*.6;q=mix(q,SOLIDC,SOLID*.82);

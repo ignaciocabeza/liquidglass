@@ -2,7 +2,7 @@
 // sticker) that can be chosen, dragged, and resized from its corner drop.
 //
 // Markup (the Astro and React components write it):
-//   <div class="lg-pane" data-glass-group="clear" data-glass-merge="16" style="left;top;--lg-scale"
+//   <div class="lg-pane" data-glass-group="clear" data-glass-merge="16" data-glass-dim="0" style="left;top;--lg-scale"
 //        data-shape="circle|square" data-sized style="--lg-pane-w;--lg-pane-h" data-pane-bounds="selector">
 //     <span class="lg-pane-glass" data-glass="clear"></span>
 //     <div class="lg-pane-body">…</div>   (left out for an empty pane, whose app draws what it frames)

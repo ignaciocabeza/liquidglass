@@ -29,6 +29,9 @@
   --lg-lean: auto;
   --lg-glow: auto;
   --lg-ink-flip: auto;
+  /* How much small clear glass dims bright pictures under it so its symbol stays legible, 0 to 1. Big
+     clear glass, and frames around content (data-glass-dim="0", as on Pane), show the picture as it is. */
+  --lg-clear-dim: 1;
   /* A picture behind the whole page (url(…)), which every surface without its own tone shows and bends
      at its place on the screen. none: each surface draws its own ground. */
   --lg-backdrop: none;

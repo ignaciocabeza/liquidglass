@@ -1,7 +1,7 @@
 export { calmConfirm, enhance, liveKnob, placeThumb, prepare, setOpen, setProgress, setState, syncSlider } from './behaviors.ts';
 export { parseColor } from './color.ts';
 export { type PaneBounds, type PaneOptions, pane, selectPane } from './pane.ts';
-export { type Box, type Drop, type Frame, type Island, Renderer, type RGB, type Theme } from './renderer.ts';
+export { type Box, type Drop, type Frame, type Island, type Media, Renderer, type RGB, type Theme } from './renderer.ts';
 export { type Kind, KINDS } from './shaders.ts';
 export { type Body, chase, ease, resting, SPRINGS, type Spring, still, stretched } from './springs.ts';
 export { DEFAULT_THEME, type GlassShape, Surface, mountAll, refreshTheme, type SurfaceOptions } from './surface.ts';

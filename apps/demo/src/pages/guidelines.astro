@@ -1,11 +1,12 @@
 ---
 // Apple's advice from the WWDC25 session "Meet Liquid Glass", each point as a live pair:
 // what to do, and what to avoid, built from the library's own components.
-import { Button, Group, Icon, Media, Surface, Tool, Toolbar } from '@ignaciocabeza/liquidglass/astro';
+import { Button, Group, Icon, Media, Pane, Surface, Tool, Toolbar } from '@ignaciocabeza/liquidglass/astro';
 import Docs from '../layouts/Docs.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const photo = `${base}images/dusk.jpg`;
+const bright = `${base}images/beach.jpg`;
 const rows = [
   ['Beach walk', '0:08'],
   ['Green hills', '0:12'],
@@ -128,6 +129,26 @@ const rows = [
           </div>
         </Surface>
         <figcaption><strong class="gd-avoid">Avoid</strong> Mixing clear and regular glass in one place.</figcaption>
+      </figure>
+    </div>
+
+    <h2 id="frames">Let frames show the picture as it is</h2>
+    <div class="gd-pair">
+      <figure>
+        <Surface class="gd-stage gd-center gd-media" aria-label="A small clear button over a bright photo">
+          <Media src={bright} alt="" shadow={false} class="gd-photo" />
+          <div class="gd-row-bar">
+            <Button kind="clear" shape="round" aria-label="Play"><Icon name="play" size={26} /></Button>
+          </div>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> Small clear controls dim the bright picture under them, so their symbols stay legible.</figcaption>
+      </figure>
+      <figure>
+        <Surface class="gd-stage gd-media" aria-label="A selection frame around white text on a bright photo">
+          <Media src={bright} alt="" shadow={false} class="gd-photo" />
+          <Pane x={28} y={36} selected label="Selected text"><span class="gd-frame-text">Beach weekend</span></Pane>
+        </Surface>
+        <figcaption><strong class="gd-do">Do</strong> A frame around content (a selected title, a sticker) shows it as it is: white stays white.</figcaption>
       </figure>
     </div>
 
@@ -319,6 +340,10 @@ const rows = [
   /* Clear glass needs bold, bright symbols. */
   :global(.gd-media) .gd-row-bar {
     position: relative;
+  }
+  .gd-frame-text {
+    color: #fff;
+    text-shadow: 0 1px 14px rgb(8 50 90 / 0.4);
   }
   :global(.gd-media .gd-row-bar .lg-button[data-glass="clear"]) {
     color: #fff;
