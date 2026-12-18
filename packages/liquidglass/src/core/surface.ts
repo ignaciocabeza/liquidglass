@@ -125,6 +125,12 @@ interface Paint {
   shadow: boolean;
   fit: string;
   removed: boolean;
+  /** Its app calls repaint(el) after drawing it: a live canvas is then sent only when it does. */
+  ownRepaint?: boolean;
+  /** A playing video has shown a new frame since the layer was last drawn (requestVideoFrameCallback). */
+  freshFrame?: boolean;
+  /** Its frames are being watched. */
+  watching?: boolean;
 }
 interface Group {
   heat: number;
@@ -494,7 +500,10 @@ export class Surface {
    */
   repaint(el?: Element): void {
     const paint = el ? this.paints.find((p) => p.el === el) : undefined;
-    if (paint) this.repainted.add(paint);
+    if (paint) {
+      paint.ownRepaint = true;
+      this.repainted.add(paint);
+    }
     else this.layerKey = '';
     this.wake();
   }
@@ -1127,7 +1136,10 @@ export class Surface {
     const base = `${this.width}x${this.height}@${scale}|${this.paints.length}`;
     const key = `${base}|${parts.join(';')}`;
     const named = this.repainted.size > 0;
-    if (!live && !named && key === this.layerKey && this.layer) return false;
+    // Live pictures with something new to send: a video only when it has shown a new frame (it plays at
+    // 24 or 30 a second, the screen draws 60), a canvas its app repaints only when it says so.
+    const sending = this.paints.map((p) => this.sendsNow(p));
+    if (!sending.includes(true) && !named && key === this.layerKey && this.layer) return live;
     const before = this.layerKey.startsWith(`${base}|`) && Boolean(this.layer) ? this.layerParts : null;
     this.layerKey = key;
     this.layerScale = scale;
@@ -1142,7 +1154,8 @@ export class Surface {
     if (!ctx) return live;
     // Only some pictures changed (a playing video, a waveform filling as it plays): redraw just where
     // they are and were, and upload just those rectangles, instead of the whole layer every frame.
-    const dirty = before ? this.changedRects(parts, boxes, before, scale, W, H) : null;
+    const dirty = before ? this.changedRects(parts, boxes, before, scale, W, H, sending) : null;
+    for (const p of this.paints) p.freshFrame = false;
     this.layerParts = parts;
     this.layerBoxes = boxes;
     this.repainted.clear();
@@ -1176,6 +1189,27 @@ export class Surface {
     return live;
   }
 
+  /** Whether a live picture has something new to send this frame (see paintLayer). */
+  private sendsNow(p: Paint): boolean {
+    if (!isLive(p.el)) return false;
+    const el = p.el;
+    if (el instanceof HTMLVideoElement && 'requestVideoFrameCallback' in el) {
+      if (!p.watching) {
+        p.watching = true;
+        p.freshFrame = true;
+        const seen = (): void => {
+          p.freshFrame = true;
+          this.wake();
+          if (!p.removed && el.isConnected) el.requestVideoFrameCallback(seen);
+          else p.watching = false;
+        };
+        el.requestVideoFrameCallback(seen);
+      }
+      return Boolean(p.freshFrame);
+    }
+    return !p.ownRepaint;
+  }
+
   /** The layer rectangles (device pixels) to redraw: where each changed or live picture is and was. Null
    *  when redrawing everything is as cheap (most of the layer changed, or too many pieces). */
   private changedRects(
@@ -1185,11 +1219,12 @@ export class Surface {
     scale: number,
     W: number,
     H: number,
+    sending: boolean[],
   ): [number, number, number, number][] | null {
     if (before.length !== parts.length) return null;
     const rects: [number, number, number, number][] = [];
     this.paints.forEach((p, i) => {
-      if (!isLive(p.el) && !this.repainted.has(p) && parts[i] === before[i]) return;
+      if (!sending[i] && !this.repainted.has(p) && parts[i] === before[i]) return;
       const was = this.layerBoxes[i];
       const now = boxes[i];
       // A picture that stayed put (a playing video) is one rectangle, not two.

@@ -145,9 +145,12 @@ export default function VideoEditor() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // The picture changes 30 times a second, like video (the clock and playhead still move every frame):
+  // half the frames have nothing new to draw or send to the glass.
+  const shown = Math.floor(time * 30) / 30;
   const draw = useCallback(() => {
     const c = canvas.current;
-    const at = locate(edit, time);
+    const at = locate(edit, shown);
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
     const H = 720;
@@ -171,7 +174,7 @@ export default function VideoEditor() {
       ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
     }
     if (surface.current) Glass.of(surface.current)?.repaint(c);
-  }, [edit, time, ratio]);
+  }, [edit, shown, ratio]);
   useEffect(draw, [draw, frame]);
 
   // ---------- playing ----------
