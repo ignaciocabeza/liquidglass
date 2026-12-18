@@ -47,12 +47,6 @@ Node 20 or later (24 in `.nvmrc`), pnpm (`corepack enable`).
    version is new and dated in the changelog, logs you in to npm if needed, runs the build, tests,
    typecheck and `publint`, lists the package contents, asks before publishing, then publishes and
    pushes the tag `v<version>`. `make pack` does everything up to the upload.
-4. Or let GitHub publish without any npm token: on npmjs.com, open the package's Settings →
-   Trusted publishing, add GitHub Actions with this repository, the workflow `release.yml` and the
-   environment `npm`, and allow `npm publish`. Then pushing a tag `v<version>` publishes it through
-   `.github/workflows/release.yml`, with provenance. That workflow skips versions already on npm,
-   so the tag `make publish` pushes doesn't publish twice. Add required reviewers to the `npm`
-   environment on GitHub to approve each release.
 
 `prepublishOnly` runs the typecheck, the tests and the build, so a broken package can't be published.
 
