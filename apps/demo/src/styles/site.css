@@ -35,7 +35,7 @@
 body.lg-root { --lg-page: var(--doc-page); background: var(--doc-page); }
 :root[data-theme="dusk"] body.lg-root { --lg-ground-1: #f6dccb; --lg-ground-2: #e2b9b4; --lg-ground-3: #9d8fbb; --lg-accent: #8a3d6b; --lg-accent-hi: #a2507f; --lg-thread: #a05582; --lg-shadow: #5d3d66; }
 :root[data-theme="mint"] body.lg-root { --lg-ground-1: #e6f5ef; --lg-ground-2: #bfe2d3; --lg-ground-3: #84bea7; --lg-accent: #17725a; --lg-accent-hi: #23876c; --lg-thread: #2b8b70; --lg-shadow: #1d5c4b; }
-:root[data-theme="night"] body.lg-root { --lg-ground-1: #4a5b84; --lg-ground-2: #2c3a5e; --lg-ground-3: #17213b; --lg-ink: #eef3fb; --lg-ink-soft: #b9c6dc; --lg-scroll-thumb: #b4c3d8; --lg-accent: #3d8fd6; --lg-accent-hi: #56a2e2; --lg-thread: #6aa8e0; --lg-shadow: #050a18; }
+:root[data-theme="night"] body.lg-root { --lg-glass-fallback: rgb(255 255 255 / 0.1); --lg-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.32), 0 3px 10px rgb(0 0 0 / 0.3); --lg-ground-1: #4a5b84; --lg-ground-2: #2c3a5e; --lg-ground-3: #17213b; --lg-ink: #eef3fb; --lg-ink-soft: #b9c6dc; --lg-scroll-thumb: #b4c3d8; --lg-accent: #3d8fd6; --lg-accent-hi: #56a2e2; --lg-thread: #6aa8e0; --lg-shadow: #050a18; }
 /* The docs' own glass (header, sidebar, tabs, props panel) sits on the page colour. */
 html .lg-nav-glass:not([data-tone]), html .lg-nav-card:not([data-tone]) { --lg-ground-1: var(--doc-glass-1); --lg-ground-2: var(--doc-glass-2); --lg-ground-3: var(--doc-glass-3); }
 
@@ -236,7 +236,7 @@ kbd { padding: 1px 6px; border-radius: 6px; background: var(--doc-hover); font: 
 .site-search-btn { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 40px; padding: 0 8px 0 14px; border: 0; border-radius: 20px; background: none; color: var(--lg-ink-soft); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .site-search-btn span { flex: 1; }
 .site-search-key { padding: 2px 7px; border-radius: 8px; background: var(--doc-hover); color: var(--lg-ink-soft); font: 600 12px/1.4 ui-monospace, Menlo, monospace; }
-.lg-surface:not(.lg-live) .site-search-btn { background: var(--doc-card); box-shadow: inset 0 0 0 1.5px var(--doc-line-2); }
+.lg-surface:not(.lg-live.lg-drawn) .site-search-btn { background: var(--doc-card); box-shadow: inset 0 0 0 1.5px var(--doc-line-2); }
 @media (max-width: 720px) { .site-search { order: 3; flex: 1 1 100%; margin: 0; } }
 
 
@@ -258,13 +258,42 @@ kbd { padding: 1px 6px; border-radius: 6px; background: var(--doc-hover); font: 
 /* ---------- the page backdrop: one photo per theme behind every page ----------
    The library draws it inside every surface at its place on the screen (--lg-backdrop),
    so the glass bends the same picture the page shows. Text sits on frosted panels. */
-:root { --doc-backdrop: var(--doc-bg-sky); --doc-panel: rgb(244 247 249 / 0.9); --doc-veil: rgb(244 247 249 / 0.6); }
-:root[data-theme="dusk"] { --doc-backdrop: var(--doc-bg-dusk); --doc-panel: rgb(250 243 239 / 0.9); --doc-veil: rgb(250 243 239 / 0.6); }
-:root[data-theme="mint"] { --doc-backdrop: var(--doc-bg-mint); --doc-panel: rgb(241 247 244 / 0.9); --doc-veil: rgb(241 247 244 / 0.6); }
-:root[data-theme="night"] { --doc-backdrop: var(--doc-bg-night); --doc-panel: rgb(16 23 42 / 0.88); --doc-veil: rgb(16 23 42 / 0.55); }
-body.lg-root { --lg-backdrop: var(--doc-backdrop); background: var(--doc-page) var(--doc-backdrop) center / cover fixed no-repeat; }
-/* The header shows the same photo, fixed, so the glass on it matches, and content scrolling under it fades out. */
-.site-head { background: var(--doc-backdrop) center / cover fixed no-repeat; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root { --doc-backdrop: var(--doc-bg-sky); --doc-soon: var(--doc-soon-sky); --doc-panel: rgb(244 247 249 / 0.9); --doc-veil: rgb(244 247 249 / 0.6); }
+:root[data-theme="dusk"] { --doc-backdrop: var(--doc-bg-dusk); --doc-soon: var(--doc-soon-dusk); --doc-panel: rgb(250 243 239 / 0.9); --doc-veil: rgb(250 243 239 / 0.6); }
+:root[data-theme="mint"] { --doc-backdrop: var(--doc-bg-mint); --doc-soon: var(--doc-soon-mint); --doc-panel: rgb(241 247 244 / 0.9); --doc-veil: rgb(241 247 244 / 0.6); }
+:root[data-theme="night"] { --doc-backdrop: var(--doc-bg-night); --doc-soon: var(--doc-soon-night); --doc-panel: rgb(16 23 42 / 0.88); --doc-veil: rgb(16 23 42 / 0.55); }
+/* The tiny blurred copy (--doc-soon) shows under the photo until the photo has loaded. */
+/* The photo is pinned to the window by a fixed layer, not background-attachment: fixed, which iPhone
+   Safari ignores: there the photo would scroll and scale with the page while the glass draws it as the
+   window sees it, and the two would not line up. */
+body.lg-root { --lg-backdrop: var(--doc-backdrop); background: none; }
+/* Under iPhone Safari's floating toolbar nothing fixed is drawn: Safari fills it with the root colour.
+   That colour is the photo's bottom edge (its average there), so the photo seems to carry on under it. */
+:root { --doc-edge: #c5a89f; --doc-top: #a2b9c0; }
+:root[data-theme="dusk"] { --doc-edge: #171f16; --doc-top: #ecc6ba; }
+:root[data-theme="mint"] { --doc-edge: #485e18; --doc-top: #6f7887; }
+:root[data-theme="night"] { --doc-edge: #0a1824; --doc-top: #102750; }
+html:has(> body.lg-root) { background: var(--doc-edge); }
+body.lg-root::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--doc-backdrop) var(--doc-cover), var(--doc-page) var(--doc-soon) center / cover no-repeat;
+}
+/* iPhone Safari's toolbar floats over the page, below the window the fixed layer fills: the layer reaches
+   under it too. The photo keeps its place (where the glass expects it); the strip below shows the blurred copy. */
+@supports (height: 100lvh) { body.lg-root::before { bottom: calc(100dvh - 100lvh); } }
+/* The header shows the same photo where the window shows it, so the glass on it matches and content
+   scrolling under it fades out. It is sticky at the top, full width, so the photo's place can be worked
+   out from the window's size (the photos are 16:10): no background-attachment: fixed. */
+:root {
+  --doc-cover-w: max(100vw, 160vh); --doc-cover-h: max(62.5vw, 100vh); --doc-cover-y: 100vh;
+  --doc-cover: calc((100vw - var(--doc-cover-w)) / 2) calc((var(--doc-cover-y) - var(--doc-cover-h)) / 2) / var(--doc-cover-w) var(--doc-cover-h) no-repeat;
+}
+@supports (height: 100dvh) { :root { --doc-cover-w: max(100vw, 160dvh); --doc-cover-h: max(62.5vw, 100dvh); --doc-cover-y: 100dvh; } }
+.site-head {
+  /* Its colour under the photo is the photo's top edge: Safari tints the status bar with it. */
+  background: var(--doc-backdrop) var(--doc-cover), var(--doc-soon) var(--doc-cover) var(--doc-top);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
 /* Text and tables sit on frosted panels; the docs' own controls there keep a flat ground. */
 .docs { gap: 24px; padding: 8px 20px 20px; }
 .docs .page, .side { border-radius: 28px; background: var(--doc-panel); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); box-shadow: 0 10px 40px rgb(10 30 60 / 0.16); }
@@ -498,20 +527,14 @@ pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 
 .page-pager .lg-button { text-decoration: none; }
 .page-pager .lg-button { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; padding-inline: 18px; }
 
-/* Page transitions (cross-document view transitions, no script): the header and sidebar stay put; the
-   title and the content panel lift out and rise in. Browsers without them just load the page. */
+/* Page transitions (cross-document view transitions, no script): one quick cross-fade of the page.
+   The header and sidebar look the same on both pages, so they stay still; only what changes fades.
+   (Naming parts to animate them separately made the transition fail to start.) */
 @view-transition { navigation: auto; }
-.site-head { view-transition-name: site-head; }
-.side { view-transition-name: site-side; }
-.page-title { view-transition-name: page-title; }
-.docs .page { view-transition-name: page-panel; }
-.page-pager { view-transition-name: page-pager; }
-::view-transition-old(page-panel), ::view-transition-old(page-title) { animation: lg-page-out 0.16s ease-in both; }
-::view-transition-new(page-panel), ::view-transition-new(page-title) { animation: lg-page-in 0.42s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
-::view-transition-new(page-title) { animation-delay: 0.04s; }
-::view-transition-group(site-head), ::view-transition-group(site-side) { animation: none; }
-@keyframes lg-page-out { to { opacity: 0; transform: translateY(-8px) scale(0.99); } }
-@keyframes lg-page-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+::view-transition-old(root) { animation: lg-page-out 0.14s ease-in both; }
+::view-transition-new(root) { animation: lg-page-in 0.22s ease-out both; }
+@keyframes lg-page-out { to { opacity: 0; } }
+@keyframes lg-page-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
@@ -524,3 +547,28 @@ pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 
 /* The panel sits above the title and pager strips, so its shadow falls over them instead of being cut. */
 .docs-main .page { position: relative; z-index: 1; }
 .page-title, .page-pager { position: relative; z-index: 0; }
+
+/* Firefox redraws a large backdrop-filter whenever anything on the page moves (about 20fps while the
+   pointer moves, in our tests; Chrome and Safari keep 60). There, the two frosted panels show a blurred
+   copy of the fixed photo instead (public/images/frost: the photo at 200px wide, blurred to match 28px),
+   which looks the same. Not for every browser: iPhone Safari doesn't pin backgrounds to the window. */
+@supports (-moz-appearance: none) {
+  :root { --doc-frost: var(--doc-frost-sky); }
+  :root[data-theme="dusk"] { --doc-frost: var(--doc-frost-dusk); }
+  :root[data-theme="mint"] { --doc-frost: var(--doc-frost-mint); }
+  :root[data-theme="night"] { --doc-frost: var(--doc-frost-night); }
+  .docs .page, .side .lg-sidenav > .lg-scroll {
+    background: linear-gradient(var(--doc-veil), var(--doc-veil)), var(--doc-frost) center / cover fixed no-repeat, var(--doc-soon) center / cover fixed no-repeat;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* The content's soft top and bottom edges: in Firefox a mask over the scrolling content redraws all of
+     it whenever a glass canvas inside changes (the light follows the pointer). Instead, the edge strips
+     are filled with the panel's own frosted background, so the content fades into it the same way. */
+  .docs .page-scroll { -webkit-mask-image: none; mask-image: none; }
+  .docs .page::before, .docs .page::after {
+    background: linear-gradient(var(--doc-veil), var(--doc-veil)), var(--doc-frost) center / cover fixed no-repeat, var(--doc-soon) center / cover fixed no-repeat;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

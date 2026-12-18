@@ -2,6 +2,7 @@
 // WebGL contexts, so every glass surface draws through this one, offscreen,
 // and copies the result into its own 2D canvas.
 import { GLASS, GROUND, KINDS, type Kind, MOST, REACH, VERTEX } from './shaders.ts';
+import { blurInto } from './blur.ts';
 
 /** A box by its centre and half sizes, in CSS pixels. Half sizes at or below 0 mean "not there". */
 export interface Box {
@@ -66,6 +67,8 @@ export interface Frame {
   layer: HTMLCanvasElement | null;
   /** The layer changed since this surface last drew. */
   layerChanged: boolean;
+  /** Only these rectangles of the layer changed (device pixels), or null/undefined for all of it. */
+  layerDirty?: readonly (readonly [number, number, number, number])[] | null;
   /** A picture behind the whole page, seen through this surface: its address, where the surface is on the screen, and the screen's size, in CSS pixels. */
   backdrop?: {
     url: string;
@@ -79,6 +82,11 @@ export interface Frame {
   islands: readonly Island[];
   /** Where the light comes from, as a unit vector (x right, y down). */
   light?: readonly [number, number];
+  /**
+   * Only this part changed since this surface last drew (CSS pixels, x, y, w, h): only it is drawn
+   * and copied, the rest of the surface's canvas is kept. Null or missing: all of it.
+   */
+  damage?: readonly [number, number, number, number] | null;
   /** Light from within after a press: x, y, how far it has spread (CSS pixels), how bright (0 to 1). */
   glow?: readonly [number, number, number, number];
 }
@@ -149,9 +157,16 @@ function frosted(image: HTMLImageElement, blur: number, viewport: readonly [numb
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
   const r = px * shrink;
-  const edge = r * 2;
-  if ('filter' in ctx) ctx.filter = `blur(${r.toFixed(1)}px)`;
-  ctx.drawImage(image, -edge, -edge, canvas.width + edge * 2, canvas.height + edge * 2);
+  // The picture is drawn on a larger canvas, stretched past its edges, then blurred back onto this one:
+  // the blur then has picture to take from beyond the edges and does not fade them.
+  const edge = Math.ceil(r * 3);
+  const sharp = document.createElement('canvas');
+  sharp.width = canvas.width + edge * 2;
+  sharp.height = canvas.height + edge * 2;
+  const s = sharp.getContext('2d');
+  if (!s) return canvas;
+  s.drawImage(image, 0, 0, sharp.width, sharp.height);
+  blurInto(ctx, sharp, r, -edge, -edge);
   return canvas;
 }
 
@@ -161,6 +176,10 @@ export class Renderer {
   private ground!: Program;
   private glass!: Program;
   private readonly layers = new Map<object, WebGLTexture>();
+  /** The size each surface's layer texture was last uploaded at, so a part of it can be replaced. */
+  private readonly layerSizes = new Map<object, string>();
+  /** A small canvas for uploading part of a layer (WebGL 1 uploads whole sources). */
+  private patch: HTMLCanvasElement | null = null;
   /** Text made of glass: each text's soft letters, uploaded once per version. */
   private glyphs = new WeakMap<HTMLCanvasElement, { texture: WebGLTexture; version: number }>();
   private readonly boxes = new Float32Array(MOST * 4);
@@ -172,6 +191,8 @@ export class Renderer {
   /** Surfaces whose painted layer the browser refused, so the warning shows once each. */
   private readonly tainted = new WeakSet<object>();
   private backdropNow: { width: number; height: number } | null = null;
+  /** While drawing just a part of a surface: that part, as a WebGL scissor box. */
+  private clip: [number, number, number, number] | null = null;
   /** A tiny copy of each backdrop picture's pixels, for reading its colour on the CPU. */
   private readonly thumbs = new Map<string, { data: Uint8ClampedArray; width: number; height: number } | null>();
   lost = false;
@@ -209,6 +230,7 @@ export class Renderer {
     this.canvas.addEventListener('webglcontextrestored', () => {
       this.lost = false;
       this.layers.clear();
+      this.layerSizes.clear();
       this.glyphs = new WeakMap();
       for (const b of this.backdrops.values()) b.texture = null;
       this.start();
@@ -349,6 +371,7 @@ export class Renderer {
     const t = this.layers.get(owner);
     if (t && !this.lost) this.gl.deleteTexture(t);
     this.layers.delete(owner);
+    this.layerSizes.delete(owner);
   }
 
   /** Draws a frame for `owner` and copies it into `target`, which is sized to match. */
@@ -361,11 +384,21 @@ export class Renderer {
       this.canvas.width = Math.max(this.canvas.width, W);
       this.canvas.height = Math.max(this.canvas.height, H);
     }
-    if (target.width !== W || target.height !== H) {
+    const resized = target.width !== W || target.height !== H;
+    if (resized) {
       target.width = W;
       target.height = H;
     }
     gl.viewport(0, 0, W, H);
+    // Drawing just a part: the damaged rectangle in device pixels, measured from the top (a canvas that
+    // was just resized has nothing to keep, so it is drawn whole).
+    const d = resized ? null : frame.damage;
+    const x0 = d ? Math.max(0, Math.floor(d[0] * frame.scale)) : 0;
+    const y0 = d ? Math.max(0, Math.floor(d[1] * frame.scale)) : 0;
+    const x1 = d ? Math.min(W, Math.ceil((d[0] + d[2]) * frame.scale)) : W;
+    const y1 = d ? Math.min(H, Math.ceil((d[1] + d[3]) * frame.scale)) : H;
+    if (x1 <= x0 || y1 <= y0) return true;
+    const clip: [number, number, number, number] | null = d ? [x0, H - y1, x1 - x0, y1 - y0] : null;
 
     let layer = this.layers.get(owner);
     const fresh = !layer;
@@ -378,7 +411,24 @@ export class Renderer {
     if (frame.layer && (frame.layerChanged || fresh) && frame.layer.width && frame.layer.height) {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       try {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frame.layer);
+        const size = `${frame.layer.width}x${frame.layer.height}`;
+        if (!fresh && frame.layerDirty?.length && this.layerSizes.get(owner) === size) {
+          // Only part of it changed (a playing video): upload just those rectangles.
+          this.patch ??= document.createElement('canvas');
+          const pc = this.patch.getContext('2d');
+          for (const [x, y, w, h] of frame.layerDirty) {
+            if (w <= 0 || h <= 0 || !pc) continue;
+            if (this.patch.width !== w || this.patch.height !== h) {
+              this.patch.width = w;
+              this.patch.height = h;
+            } else pc.clearRect(0, 0, w, h);
+            pc.drawImage(frame.layer, x, y, w, h, 0, 0, w, h);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, this.patch);
+          }
+        } else {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frame.layer);
+          this.layerSizes.set(owner, size);
+        }
       } catch (err) {
         // A cross-origin picture without CORS taints the layer and WebGL refuses it (SecurityError):
         // draw the glass without its painted content rather than stop.
@@ -406,7 +456,11 @@ export class Renderer {
     }
 
     gl.disable(gl.BLEND);
-    gl.disable(gl.SCISSOR_TEST);
+    this.clip = clip;
+    if (this.clip) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(...this.clip);
+    } else gl.disable(gl.SCISSOR_TEST);
     this.world(this.ground, frame);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND);
@@ -432,9 +486,17 @@ export class Renderer {
     gl.disable(gl.SCISSOR_TEST);
 
     const ctx = target.getContext('2d');
+    this.clip = null;
     if (!ctx) return false;
     ctx.globalCompositeOperation = 'copy';
-    ctx.drawImage(this.canvas, 0, this.canvas.height - H, W, H, 0, 0, W, H);
+    if (d) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y0, x1 - x0, y1 - y0);
+      ctx.clip();
+      ctx.drawImage(this.canvas, x0, this.canvas.height - H + y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+      ctx.restore();
+    } else ctx.drawImage(this.canvas, 0, this.canvas.height - H, W, H, 0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over';
     return true;
   }
@@ -503,7 +565,16 @@ export class Renderer {
     const w = Math.ceil((right - left + reach * 2) * scale) + 1;
     const h = Math.ceil((bottom - top + reach * 2) * scale) + 1;
     if (w <= 0 || h <= 0) return;
-    gl.scissor(x, y, w, h);
+    if (this.clip) {
+      // Drawing just a part: an island outside it is left as it was.
+      const [cx, cy, cw, ch] = this.clip;
+      const ix = Math.max(x, cx);
+      const iy = Math.max(y, cy);
+      const iw = Math.min(x + w, cx + cw) - ix;
+      const ih = Math.min(y + h, cy + ch) - iy;
+      if (iw <= 0 || ih <= 0) return;
+      gl.scissor(ix, iy, iw, ih);
+    } else gl.scissor(x, y, w, h);
     gl.uniform4fv(at.b, boxes);
     gl.uniform4fv(at.m, looks);
     gl.uniform1f(at.n, here.length);

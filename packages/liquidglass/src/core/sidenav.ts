@@ -70,10 +70,14 @@ export function sideNav(root: HTMLElement): () => void {
     all[Math.max(0, Math.min(all.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
   };
 
-  // The page you are on starts in view, a third of the way down.
+  // The page you are on is brought into view, a third of the way down, unless it is in view already
+  // (a page can keep the list's scroll from the last page, so it doesn't jump).
   const current = list.querySelector<HTMLElement>('.lg-sidenav-item[aria-current]');
   const view = list.closest<HTMLElement>('.lg-scroll-view');
-  if (current && view && view.scrollHeight > view.clientHeight) view.scrollTop = current.offsetTop - view.clientHeight / 3;
+  if (current && view && view.scrollHeight > view.clientHeight) {
+    const top = current.offsetTop - view.scrollTop;
+    if (top < 0 || top + current.offsetHeight > view.clientHeight) view.scrollTop = current.offsetTop - view.clientHeight / 3;
+  }
 
   list.addEventListener('pointerover', over);
   list.addEventListener('pointerleave', leave);

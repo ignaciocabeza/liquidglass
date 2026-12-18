@@ -13,5 +13,33 @@ interface Props {
   class?: string;
 }
 const { clips, time = 0, trim = true, label = 'Timeline', id, class: className } = Astro.props;
+// The clips are written here too, where the script will put them, so they show from the first paint
+// (the script then builds the timeline in place). Same layout as core/timeline.ts: 14px padding, 2px gaps.
+const COLORS = ['#5f93b5', '#7aa7c4', '#4f86ab', '#8db4cd', '#6a9cbd'];
+const total = clips.reduce((a, c) => a + c.length, 0) || 1;
+let start = 0;
+let current = clips.length - 1;
+const placed = clips.map((clip, i) => {
+  const from = start;
+  start += clip.length;
+  if (time >= from && time < start && current === clips.length - 1) current = i;
+  const gap = i ? 2 : 0;
+  return {
+    clip,
+    left: `calc(14px + (100% - 28px) * ${(from / total).toFixed(5)} + ${gap}px)`,
+    width: `max(2px, calc((100% - 28px) * ${(clip.length / total).toFixed(5)} - ${gap}px))`,
+    color: clip.color ?? COLORS[i % COLORS.length],
+  };
+});
 ---
-<div id={id} class:list={['lg-timeline', className]} data-lg="timeline" data-clips={JSON.stringify(clips)} data-time={time} data-trim={String(trim)} aria-label={label}></div>
+<div id={id} class:list={['lg-timeline', className]} data-lg="timeline" data-clips={JSON.stringify(clips)} data-time={time} data-trim={String(trim)} aria-label={label}>
+  <div class="lg-clips">
+    {placed.map(({ clip, left, width, color }, i) =>
+      clip.thumb ? (
+        <img class="lg-clip" src={clip.thumb} alt="" data-glass-paint data-glass-shadow="none" style={`left:${left};width:${width};background:${color};opacity:${i === current ? 1 : 0.5}`} />
+      ) : (
+        <div class="lg-clip" data-glass-paint data-glass-shadow="none" style={`left:${left};width:${width};background:${color};opacity:${i === current ? 1 : 0.5}`}></div>
+      ),
+    )}
+  </div>
+</div>

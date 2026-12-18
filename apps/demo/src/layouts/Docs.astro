@@ -32,6 +32,21 @@ const sections = [
     <aside class="side" aria-label="Documentation">
       <button type="button" class="side-browse" id="side-browse" aria-expanded="false" aria-controls="side-list">Browse components</button>
       <SideNav id="side-list" class="side-scroll" label="Documentation pages" marker="glass" sections={sections} />
+      <script is:inline>
+        // The sidebar keeps its scroll from page to page, set before it is drawn (no jump).
+        try {
+          const view = document.querySelector('#side-list .lg-scroll-view');
+          const at = sessionStorage.getItem('lg-docs-side');
+          if (view && at) view.scrollTop = Number(at);
+          // …and the page you are on is in view, also before it is drawn.
+          const current = view?.querySelector('.lg-sidenav-item[aria-current]');
+          if (view && current) {
+            const top = current.offsetTop - view.scrollTop;
+            if (top < 0 || top + current.offsetHeight > view.clientHeight) view.scrollTop = current.offsetTop - view.clientHeight / 3;
+          }
+          addEventListener('pagehide', () => sessionStorage.setItem('lg-docs-side', String(view?.scrollTop ?? 0)));
+        } catch {}
+      </script>
     </aside>
     <div class="docs-main">
       {heading && (

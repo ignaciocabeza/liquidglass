@@ -101,6 +101,9 @@ export default function VideoEditor() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ w: 640, h: 360 });
+  // Rendered on the server, the app can't know its room: the frame is sized in CSS (the same sum),
+  // and the words on it wait for the room to be measured, then materialize where they belong.
+  const [measured, setMeasured] = useState(false);
   const pictures = useRef(new Map<string, HTMLImageElement>());
   const length = total(edit);
   const here = locate(edit, time);
@@ -137,6 +140,7 @@ export default function VideoEditor() {
     const el = stage.current;
     if (!el) return;
     setRoom({ w: el.clientWidth, h: el.clientHeight });
+    setMeasured(true);
     const ro = new ResizeObserver(() => setRoom({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
     return () => ro.disconnect();
@@ -149,9 +153,15 @@ export default function VideoEditor() {
     const H = 720;
     const W = Math.round(H * RATIOS[ratio]);
     if (c.width !== W || c.height !== H) [c.width, c.height] = [W, H];
+    const img = at ? pictures.current.get(at.clip.src) : undefined;
+    // Until its picture has loaded, the frame stays see-through (no dark box on the first frames).
+    if (at && !(img?.complete && img.naturalWidth)) {
+      ctx.clearRect(0, 0, W, H);
+      if (surface.current) Glass.of(surface.current)?.repaint(c);
+      return;
+    }
     ctx.fillStyle = '#10202c';
     ctx.fillRect(0, 0, W, H);
-    const img = at ? pictures.current.get(at.clip.src) : undefined;
     if (at && img?.complete && img.naturalWidth) {
       // A slow push in, as if the camera moved.
       const zoom = 1 + 0.12 * ((at.clip.from + at.local) / at.clip.full);
@@ -160,7 +170,7 @@ export default function VideoEditor() {
       const dh = img.naturalHeight * k;
       ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
     }
-    if (surface.current) Glass.of(surface.current)?.repaint();
+    if (surface.current) Glass.of(surface.current)?.repaint(c);
   }, [edit, time, ratio]);
   useEffect(draw, [draw, frame]);
 
@@ -313,9 +323,26 @@ export default function VideoEditor() {
       )}
 
       <div className="ve-stage" ref={stage}>
-        <div className="ve-frame" style={{ width: frame.w, height: frame.h }}>
-          <Media as="canvas" ref={canvas as never} live={playing} className="ve-canvas" aria-label="The video" role="img" />
-          {showing.map((w) => (
+        <div
+          className="ve-frame"
+          style={
+            measured
+              ? { width: frame.w, height: frame.h }
+              : { width: `max(120px, min(100cqw - 24px, (100cqh - 16px) * ${RATIOS[ratio]}))`, aspectRatio: String(RATIOS[ratio]) }
+          }
+        >
+          <Media
+            as="canvas"
+            ref={canvas as never}
+            live={playing}
+            className="ve-canvas"
+            aria-label="The video"
+            role="img"
+            // The first picture as the canvas's background, so it shows as soon as it has loaded,
+            // before the app has drawn a frame.
+            style={{ backgroundImage: `url(${START.clips[0]?.src})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+          />
+          {measured && showing.map((w) => (
             <Pane
               key={w.id}
               x={w.x * frame.w}

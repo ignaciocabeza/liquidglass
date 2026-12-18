@@ -97,6 +97,9 @@
   --lg-accent-hi: #3d8fd6;
   --lg-thread: #6aa8e0;
   --lg-shadow: #050a18;
+  /* Before the glass draws: a dark see-through pill, as the glass will look, not a light one. */
+  --lg-glass-fallback: rgb(255 255 255 / 0.1);
+  --lg-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.32), 0 3px 10px rgb(0 0 0 / 0.3);
 }
 
 /* ---------- the surface ---------- */
@@ -151,9 +154,10 @@
   outline: 2px solid var(--lg-accent);
   outline-offset: 2px;
 }
-/* What the glass paints on its ground is hidden as an element; what is inside it still shows. */
-.lg-live [data-glass-paint],
-.lg-live [data-glass-tray] {
+/* What the glass paints on its ground is hidden as an element (once the glass has drawn it); what is
+   inside it still shows. */
+.lg-live.lg-drawn [data-glass-paint],
+.lg-live.lg-drawn [data-glass-tray] {
   visibility: hidden;
 }
 .lg-live [data-glass-paint] > * {
@@ -169,6 +173,13 @@
 }
 .lg-surface:not(.lg-live) [data-glass-hidden] {
   display: none;
+}
+/* …and before the script has made the surface at all, so a closed menu never shows on the first frame. */
+[data-glass-hidden]:not(.lg-live [data-glass-hidden]) {
+  display: none;
+}
+.lg-live:not(.lg-drawn) [data-glass-hidden] {
+  visibility: hidden;
 }
 /* A filled drop turns its label white. */
 .lg-surface .lg-lit,
@@ -599,7 +610,7 @@
 }
 /* Until the glass is ready (where WebGL exists) the letters wait, unseen, so nothing flashes before the
    glass takes over. Should the glass not start within 1.5s (scripts failing), the frosted look shows. */
-.lg-surface:not(.lg-live):not(.lg-no-glass) .lg-glass-text {
+.lg-surface:not(.lg-live.lg-drawn):not(.lg-no-glass) .lg-glass-text {
   color: transparent;
   text-shadow: none;
   animation: lg-text-late 0.3s 1.5s forwards;
@@ -1642,74 +1653,75 @@
 }
 
 /* ---------- without WebGL, or before scripts run: plain frosted glass ---------- */
-.lg-surface:not(.lg-live) [data-glass] {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass]:not([data-glass="text"]) {
   background: var(--lg-glass-fallback);
   box-shadow: var(--lg-glass-edge);
 }
-.lg-surface:not(.lg-live) [data-glass="frost"] {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass="frost"] {
   background: rgb(246 251 254 / 0.92);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
-.lg-surface:not(.lg-live) [data-glass="clear"] {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass="clear"] {
   background: rgb(255 255 255 / 0.08);
   box-shadow:
     inset 0 0 0 2px rgb(255 255 255 / 0.9),
     0 2px 12px rgb(8 50 90 / 0.25);
 }
-.lg-surface:not(.lg-live) [data-glass="lens"] {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass="lens"] {
   background: rgb(255 255 255 / 0.3);
   box-shadow:
     inset 0 0 0 2px #fff,
     0 3px 12px rgb(14 60 100 / 0.3);
 }
-.lg-surface:not(.lg-live) [data-glass="thread"] {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass="thread"] {
   background: rgb(38 120 181 / 0.45);
   box-shadow: none;
 }
-.lg-surface:not(.lg-live) [data-glass][aria-pressed="true"]:not([data-glass-fill="off"]),
-.lg-surface:not(.lg-live) [data-glass][aria-checked="true"]:not([data-glass-fill="off"]),
-.lg-surface:not(.lg-live) [data-glass][data-glass-fill]:not([data-glass-fill="off"]):not([data-glass-fill="0"]) {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass][aria-pressed="true"]:not([data-glass-fill="off"]),
+.lg-surface:not(.lg-live.lg-drawn) [data-glass][aria-checked="true"]:not([data-glass-fill="off"]),
+.lg-surface:not(.lg-live.lg-drawn) [data-glass][data-glass-fill]:not([data-glass-fill="off"]):not([data-glass-fill="0"]) {
   background: var(--lg-accent);
   color: #fff;
 }
-.lg-surface:not(.lg-live) [data-glass][data-glass-tone="danger"][data-glass-fill] {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass][data-glass-tone="danger"][data-glass-fill] {
   background: var(--lg-danger);
 }
-.lg-surface:not(.lg-live) .lg-slider-track {
+.lg-surface:not(.lg-live.lg-drawn) .lg-slider-track {
   background: rgb(255 255 255 / 0.7);
 }
-.lg-surface:not(.lg-live) [data-glass-tray] {
+.lg-surface:not(.lg-live.lg-drawn) [data-glass-tray] {
   background: rgb(255 255 255 / 0.34);
 }
-.lg-surface:not(.lg-live) .lg-segment[aria-checked="true"] {
+.lg-surface:not(.lg-live.lg-drawn) .lg-segmented:has(> .lg-thumb:not([data-glass-fill="off"])) .lg-segment[aria-checked="true"] {
   color: #fff;
 }
-.lg-surface:not(.lg-live) .lg-thumb {
+/* A filled thumb shows the accent before the glass draws; a plain glass one (fill off) the glass pill. */
+.lg-surface:not(.lg-live.lg-drawn) .lg-thumb:not([data-glass-fill="off"]) {
   background: var(--lg-accent);
 }
-.lg-surface:not(.lg-live) .lg-sidenav-thumb,
-.lg-surface:not(.lg-live) .lg-command-thumb {
+.lg-surface:not(.lg-live.lg-drawn) .lg-sidenav-thumb,
+.lg-surface:not(.lg-live.lg-drawn) .lg-command-thumb {
   display: none;
 }
-.lg-surface:not(.lg-live) .lg-sidenav-item:not([aria-current]):hover {
+.lg-surface:not(.lg-live.lg-drawn) .lg-sidenav-item:not([aria-current]):hover {
   background: rgb(255 255 255 / 0.6);
 }
-.lg-surface:not(.lg-live) .lg-command-list > li[aria-selected="true"] {
+.lg-surface:not(.lg-live.lg-drawn) .lg-command-list > li[aria-selected="true"] {
   background: #fff;
 }
-.lg-surface:not(.lg-live) .lg-nav-thumb {
+.lg-surface:not(.lg-live.lg-drawn) .lg-nav-thumb {
   display: none;
 }
-.lg-surface:not(.lg-live) .lg-nav-row > .lg-nav-link:not([data-glass]):hover,
-.lg-surface:not(.lg-live) .lg-nav-trigger:not([data-glass]):hover,
-.lg-surface:not(.lg-live) .lg-nav-item:not([data-glass]):hover {
+.lg-surface:not(.lg-live.lg-drawn) .lg-nav-row > .lg-nav-link:not([data-glass]):hover,
+.lg-surface:not(.lg-live.lg-drawn) .lg-nav-trigger:not([data-glass]):hover,
+.lg-surface:not(.lg-live.lg-drawn) .lg-nav-item:not([data-glass]):hover {
   background: rgb(255 255 255 / 0.6);
 }
-.lg-surface:not(.lg-live) .lg-dropzone[data-over] .lg-pool {
+.lg-surface:not(.lg-live.lg-drawn) .lg-dropzone[data-over] .lg-pool {
   background: var(--lg-accent);
 }
-.lg-surface:not(.lg-live) .lg-pane:not([data-selected]) .lg-pane-glass {
+.lg-surface:not(.lg-live.lg-drawn) .lg-pane:not([data-selected]) .lg-pane-glass {
   display: none;
 }
 
@@ -2002,7 +2014,7 @@
 .lg-scroll[data-dragging] .lg-scroll-thumb {
   cursor: grabbing;
 }
-.lg-surface:not(.lg-live) .lg-scroll-thumb {
+.lg-surface:not(.lg-live.lg-drawn) .lg-scroll-thumb {
   background: var(--lg-thread);
   box-shadow: none;
 }

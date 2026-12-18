@@ -3,6 +3,7 @@ import 'liquidglass/styles.css';
 import { CommandMenu, Icon, Nav, Select, Surface } from 'liquidglass/astro';
 import { components, examples, guides } from '../docs/pages.ts';
 import { BACKDROPS } from '../docs/photos.ts';
+import { BACKDROP_SOON } from '../docs/backdrop-soon.ts';
 import '../styles/site.css';
 import roundedFont from '../fonts/m-plus-rounded-1c-500-latin.woff2?url';
 
@@ -14,7 +15,12 @@ interface Props {
 }
 const { title, description = "A UI library inspired by Apple's Liquid Glass, for React, Astro and plain HTML.", full = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const backdropCss = `:root{${Object.entries(BACKDROPS).map(([theme, file]) => `--doc-bg-${theme}:url("${base}images/${file}")`).join(';')}}`;
+// The tiny copy goes in an SVG that blurs it, so it scales up soft rather than blocky.
+const soon = (tiny: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20' preserveAspectRatio='none'><filter id='b' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='1.2' edgeMode='duplicate'/></filter><image width='32' height='20' preserveAspectRatio='none' href='${tiny}' filter='url(%23b)'/></svg>`).replace(/%2523/g, '%23')}")`;
+const backdropCss = `:root{${Object.entries(BACKDROPS)
+  .map(([theme, file]) => `--doc-bg-${theme}:url("${base}images/${file}");--doc-soon-${theme}:${soon(BACKDROP_SOON[theme] ?? '')};--doc-frost-${theme}:url("${base}images/frost/${file.replace(/\.jpg$/, '.webp')}")`)
+  .join(';')}}`;
 const path = Astro.url.pathname;
 const docs = path === base || path.startsWith(`${base}components/`) || [`${base}start/`, `${base}guidelines/`, `${base}theming/`, `${base}changelog/`].includes(path);
 const example = (slug: string, label: string) => ({ label, href: `${base}examples/${slug}/`, current: path === `${base}examples/${slug}/` });
@@ -53,7 +59,12 @@ const nav = [
       photo.rel = 'preload';
       photo.as = 'image';
       photo.href = backdrops[theme] || backdrops.sky;
-      photo.fetchPriority = 'high';
+      // A page transition the browser skips (Firefox does when it thinks the page is hidden) rejects its
+      // promises; nothing else needs them, so they are caught here instead of showing as console errors.
+      const quiet = (e) => { const vt = e.viewTransition; if (vt) for (const p of [vt.ready, vt.finished, vt.updateCallbackDone]) p?.catch(() => {}); };
+      addEventListener('pageswap', quiet);
+      addEventListener('pagereveal', quiet);
+      // Normal priority: on a slow line the stylesheet, which blocks the first paint, comes first.
       document.head.append(photo);
     </script>
   </head>
@@ -68,6 +79,14 @@ const nav = [
       <div class="site-tools">
         <Nav class="site-nav" label="Pages" marker="glass" items={nav} />
         <Select class="site-theme" marker="glass" label="Theme" value="sky" options={[{ value: 'sky', label: 'Sky' }, { value: 'dusk', label: 'Dusk' }, { value: 'mint', label: 'Mint' }, { value: 'night', label: 'Night' }]} />
+        <script is:inline>
+          // The picker shows the saved theme from its first paint (the theme script marks the menu later).
+          {
+            const theme = document.documentElement.dataset.theme;
+            const label = document.querySelector('.site-theme .lg-nav-label');
+            if (theme && label) label.textContent = theme.charAt(0).toUpperCase() + theme.slice(1);
+          }
+        </script>
       </div>
     </header>
     <slot />

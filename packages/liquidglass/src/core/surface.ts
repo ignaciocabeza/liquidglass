@@ -19,8 +19,9 @@
 //   data-glass-tray                              a soft white plate on the ground
 import { parseColor, parseColorAlpha } from './color.ts';
 import { type Box, type Drop, type Frame, type Island, LIGHT, Renderer, type RGB, type Theme } from './renderer.ts';
-import type { Kind } from './shaders.ts';
+import { type Kind, REACH } from './shaders.ts';
 import { type Body, chase, ease, resting, SPRINGS, type Spring, still, stretched } from './springs.ts';
+import { blurInto } from './blur.ts';
 
 export const DEFAULT_THEME: Theme = {
   ground: [
@@ -42,12 +43,37 @@ export interface SurfaceOptions {
 }
 
 const GONE = -30;
+/** The most device pixels one surface's glass is drawn with (about a 2560×1600 screen at 2× is 16M). */
+const PIXEL_BUDGET = 8e6;
 const KIND_NAMES: readonly Kind[] = ['glass', 'lens', 'clear', 'frost', 'thread', 'text'];
 /** Drops in a group each get their own spring, so they flow out of a menu unevenly, like liquid. */
 const GROUP_PULL = [190, 150, 170, 210, 230, 200, 170, 150, 130, 260, 100, 180];
 const GROUP_DRAG = [15, 13, 14, 16, 18, 16, 15, 14, 13, 19, 15, 16];
 const PRESSABLE = 'button,a[href],[role="button"],[role="switch"],[role="tab"],[role="radio"],label,[data-glass-press]';
 /** The inline styles a surface writes itself, left out when deciding whether a style change matters. */
+/** Whether two [x, y, w, h] rectangles overlap. */
+function overlaps(a: readonly number[], b: readonly number[]): boolean {
+  return (a[0] as number) < (b[0] as number) + (b[2] as number) && (b[0] as number) < (a[0] as number) + (a[2] as number) && (a[1] as number) < (b[1] as number) + (b[3] as number) && (b[1] as number) < (a[1] as number) + (a[3] as number);
+}
+
+/** Declarations of where and how big an element is: changing only these needs no styles read again. */
+const PLACE = new Set(['left', 'top', 'right', 'bottom', 'inset', 'width', 'height', 'transform', 'translate', 'min-width', 'min-height', 'max-width', 'max-height']);
+function declarations(css: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const part of css.split(';')) {
+    const i = part.indexOf(':');
+    if (i > 0) out.set(part.slice(0, i).trim().toLowerCase(), part.slice(i + 1).trim());
+  }
+  return out;
+}
+/** Whether two style attributes differ only in where and how big the element is. */
+function onlyPlace(before: string, now: string): boolean {
+  const a = declarations(before);
+  const b = declarations(now);
+  for (const k of new Set([...a.keys(), ...b.keys()])) if (a.get(k) !== b.get(k) && !PLACE.has(k)) return false;
+  return true;
+}
+
 const OURS = /(^|;)\s*(translate|opacity|filter|visibility|--lg-fill)\s*:[^;]*/g;
 
 interface Piece {
@@ -123,6 +149,9 @@ function watchFonts(): void {
   document.fonts.addEventListener('loadingdone', again);
   void document.fonts.ready.then(again);
 }
+
+/** Painted media that changes by itself: a playing video, or anything marked data-glass-live. */
+const isLive = (el: HTMLElement): boolean => (el instanceof HTMLVideoElement && !el.paused && !el.ended) || el.hasAttribute('data-glass-live');
 
 /** A one-pixel canvas for reading the colour of a painted picture. */
 let probe: CanvasRenderingContext2D | null | undefined;
@@ -248,7 +277,19 @@ export class Surface {
   private readonly groups = new Map<HTMLElement, Group>();
   private theme: Theme = DEFAULT_THEME;
   private layer: HTMLCanvasElement | null = null;
+  /** Rectangles of the layer redrawn since it was last uploaded (device pixels), or null for all of it. */
+  private layerDirty: [number, number, number, number][] | null = null;
   private layerKey = '';
+  /** Each picture's part of the key, and what it covered, when the layer was last drawn. */
+  private layerParts: string[] = [];
+  /** What the canvas last showed (see damage()), and what the frame being drawn will show. */
+  private drawn: { whole: string; theme: Theme; looks: string[]; bounds: ([number, number, number, number] | null)[] } | null = null;
+  private pending: Surface['drawn'] = null;
+  /** The scale the picture layer was last drawn at (device pixels per CSS pixel). */
+  private layerScale = 1;
+  /** Pictures named by repaint(el) since the layer was last drawn. */
+  private readonly repainted = new Set<Paint>();
+  private layerBoxes: ([number, number, number, number] | null)[] = [];
   private paintLook = '';
   private paintsMoving = false;
   /** The page backdrop this surface shows, if any. */
@@ -274,6 +315,15 @@ export class Surface {
   private readonly cleanup: (() => void)[] = [];
   /** The surface's own scroll when last drawn. */
   private hostScrolled: [number, number] = [0, 0];
+  /** Sharpness, 1 at rest; lower while frames run long during continuous motion (see pace). */
+  private quality = 1;
+  /** The sharpest level that kept up during this run of motion (reset at rest). */
+  /** The screen's frame interval, learnt from the frames (see pace()). */
+  private period = 16.7;
+  private qualityCap = 1;
+  private slowFrames = 0;
+  private fastFrames = 0;
+  private lastFrameAt = 0;
   private readonly resize: ResizeObserver;
 
   /** Turns `host` into a glass surface. Returns null where WebGL is missing; the CSS fallback shows then. */
@@ -315,25 +365,37 @@ export class Surface {
     const watch = new MutationObserver((records) => {
       let rescan = false;
       let wake = false;
+      let looks = false;
       for (const r of records) {
         if (r.type === 'childList') {
-          rescan = true;
+          // Text changing (a playing clock) adds no glass and takes none away: measuring is enough.
+          const elements = (list: NodeList): boolean => [...list].some((n) => n.nodeType === Node.ELEMENT_NODE);
+          if (elements(r.addedNodes) || elements(r.removedNodes)) rescan = true;
+          else wake = true;
+          continue;
+        }
+        if (r.type === 'characterData') {
+          wake = true;
           continue;
         }
         if (r.attributeName === 'style') {
           const before = (r.oldValue ?? '').replace(OURS, '');
           const now = ((r.target as HTMLElement).getAttribute('style') ?? '').replace(OURS, '');
           if (before === now) continue;
+          // Only where or how big it is changed (a playhead's left): measuring catches that, and reading
+          // every element's styles again would make the browser recalculate them each frame.
+          if (!onlyPlace(before, now)) looks = true;
+          wake = true;
+          continue;
         }
         if (r.attributeName?.startsWith('data-glass') && r.attributeName !== 'data-glass-hidden') rescan = true;
         if (r.target === host) this.readTheme();
+        looks = true;
         wake = true;
       }
       if (rescan) this.scan();
-      if (rescan || wake) {
-        this.restyle();
-        this.wake();
-      }
+      if (rescan || looks) this.restyle();
+      if (rescan || wake) this.wake();
     });
     watch.observe(host, { subtree: true, childList: true, attributes: true, attributeOldValue: true });
     const seen = new IntersectionObserver((entries) => {
@@ -380,7 +442,7 @@ export class Surface {
     // A picture under the glass that finishes loading, or a video that seeks, is painted again.
     for (const type of ['load', 'loadeddata', 'seeked'] as const) {
       const fn = (e: Event): void => {
-        if ((e.target as Element).hasAttribute?.('data-glass-paint')) this.repaint();
+        if ((e.target as Element).hasAttribute?.('data-glass-paint')) this.repaint(e.target as Element);
       };
       host.addEventListener(type, fn, true);
       this.cleanup.push(() => host.removeEventListener(type, fn, true));
@@ -425,9 +487,15 @@ export class Surface {
     this.wake();
   }
 
-  /** Paints the pictures under the glass again: call after drawing on a canvas marked data-glass-paint. */
-  repaint(): void {
-    this.layerKey = '';
+  /**
+   * Paints the pictures under the glass again: call after drawing on a canvas marked data-glass-paint.
+   * Name the one that changed and only it is painted again (and only its part sent to the GPU); with
+   * none, every picture is.
+   */
+  repaint(el?: Element): void {
+    const paint = el ? this.paints.find((p) => p.el === el) : undefined;
+    if (paint) this.repainted.add(paint);
+    else this.layerKey = '';
     this.wake();
   }
 
@@ -449,7 +517,7 @@ export class Surface {
     this.renderer.release(this);
     this.canvas.remove();
     for (const p of this.pieces) this.clearStyle(p.el);
-    this.host.classList.remove('lg-live');
+    this.host.classList.remove('lg-live', 'lg-drawn');
     surfaces.delete(this.host);
   }
 
@@ -550,6 +618,9 @@ export class Surface {
       ...this.host.querySelectorAll<HTMLElement>('[data-glass-paint],[data-glass-tray]'),
     ].filter((el) => this.mine(el));
     const oldPaints = new Map(this.paints.map((p) => [p.el, p]));
+    // Only a different set of pictures (or order) needs the layer drawn afresh: this scan also runs when
+    // just text inside the surface changes (a playing clock), and a full redraw then costs every frame.
+    const samePaints = paintEls.length === this.paints.length && paintEls.every((el, i) => this.paints[i]?.el === el);
     this.paints = paintEls.map(
       (el) =>
         oldPaints.get(el) ?? {
@@ -566,7 +637,7 @@ export class Surface {
           removed: false,
         },
     );
-    this.layerKey = '';
+    if (!samePaints) this.layerKey = '';
     this.restyle();
   }
 
@@ -819,6 +890,7 @@ export class Surface {
     this.write();
     this.draw();
     this.first = false;
+    if (this.pace(moving)) moving = true;
     return moving;
   }
 
@@ -1039,19 +1111,26 @@ export class Surface {
     // While pictures spring, their layer is drawn and uploaded at 1x (a quarter of
     // the pixels on a 2x screen): motion hides the softness, and it is drawn sharp
     // again the moment they come to rest (the scale is part of the key).
-    const scale = this.paintsMoving ? Math.min(1, this.scale()) : this.scale();
+    // Moving or live pictures (a playing video) are drawn at 1x at most: motion hides the softness.
+    const scale = this.paintsMoving || this.paints.some((p) => isLive(p.el)) ? Math.min(1, this.scale()) : this.scale();
     let live = false;
     const parts: string[] = [];
+    const boxes: ([number, number, number, number] | null)[] = [];
     for (const p of this.paints) {
-      const el = p.el;
-      if (el instanceof HTMLVideoElement && !el.paused && !el.ended) live = true;
-      if (el.hasAttribute('data-glass-live')) live = true;
+      if (isLive(p.el)) live = true;
       const b = p.body;
-      if (b) parts.push(`${b.x.toFixed(1)},${b.y.toFixed(1)},${b.w.toFixed(1)},${b.h.toFixed(1)},${p.level.toFixed(3)}`);
+      parts.push(b ? `${b.x.toFixed(1)},${b.y.toFixed(1)},${b.w.toFixed(1)},${b.h.toFixed(1)},${p.level.toFixed(3)}` : '-');
+      // What it covers on the layer, its shadow included (in CSS pixels).
+      const m = p.shadow ? 40 : 2;
+      boxes.push(b && p.level >= 0.01 ? [b.x - b.w - m, b.y - b.h - m, b.w * 2 + m * 2, b.h * 2 + m * 2] : null);
     }
-    const key = `${this.width}x${this.height}@${scale}|${parts.join(';')}`;
-    if (!live && key === this.layerKey && this.layer) return false;
-    this.layerKey = live ? '' : key;
+    const base = `${this.width}x${this.height}@${scale}|${this.paints.length}`;
+    const key = `${base}|${parts.join(';')}`;
+    const named = this.repainted.size > 0;
+    if (!live && !named && key === this.layerKey && this.layer) return false;
+    const before = this.layerKey.startsWith(`${base}|`) && Boolean(this.layer) ? this.layerParts : null;
+    this.layerKey = key;
+    this.layerScale = scale;
     if (!this.layer) this.layer = document.createElement('canvas');
     const W = Math.max(1, Math.round(this.width * scale));
     const H = Math.max(1, Math.round(this.height * scale));
@@ -1061,71 +1140,139 @@ export class Surface {
     }
     const ctx = this.layer.getContext('2d');
     if (!ctx) return live;
+    // Only some pictures changed (a playing video, a waveform filling as it plays): redraw just where
+    // they are and were, and upload just those rectangles, instead of the whole layer every frame.
+    const dirty = before ? this.changedRects(parts, boxes, before, scale, W, H) : null;
+    this.layerParts = parts;
+    this.layerBoxes = boxes;
+    this.repainted.clear();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (dirty) {
+      for (const [x, y, w, h] of dirty) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.clearRect(x, y, w, h);
+        ctx.scale(scale, scale);
+        ctx.imageSmoothingQuality = 'high';
+        const near: [number, number, number, number] = [x / scale, y / scale, w / scale, h / scale];
+        this.paints.forEach((p, i) => {
+          const box = boxes[i];
+          if (box && overlaps(box, near)) this.drawPaint(ctx, p, scale, true);
+        });
+        ctx.restore();
+      }
+      this.layerDirty = dirty;
+      this.layerChanged = dirty.length > 0;
+      return live;
+    }
+    this.layerDirty = null;
     ctx.clearRect(0, 0, W, H);
     ctx.scale(scale, scale);
     ctx.imageSmoothingQuality = 'high';
-    for (const p of this.paints) {
-      const b = p.body;
-      if (!b || b.w <= 0.5 || b.h <= 0.5 || p.level < 0.01) continue;
-      const x = b.x - b.w;
-      const y = b.y - b.h;
-      const w = b.w * 2;
-      const h = b.h * 2;
-      const r = Math.min(p.radius, b.w, b.h);
-      const outline = (): void => {
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
-        else ctx.rect(x, y, w, h);
-      };
-      ctx.save();
-      if (p.tray) {
-        ctx.globalAlpha = 0.34 * p.level * p.alpha;
-        ctx.fillStyle = '#fff';
-        outline();
-        ctx.fill();
-        ctx.restore();
-        continue;
+    for (const p of this.paints) this.drawPaint(ctx, p, scale, true);
+    this.layerChanged = true;
+    return live;
+  }
+
+  /** The layer rectangles (device pixels) to redraw: where each changed or live picture is and was. Null
+   *  when redrawing everything is as cheap (most of the layer changed, or too many pieces). */
+  private changedRects(
+    parts: string[],
+    boxes: ([number, number, number, number] | null)[],
+    before: string[],
+    scale: number,
+    W: number,
+    H: number,
+  ): [number, number, number, number][] | null {
+    if (before.length !== parts.length) return null;
+    const rects: [number, number, number, number][] = [];
+    this.paints.forEach((p, i) => {
+      if (!isLive(p.el) && !this.repainted.has(p) && parts[i] === before[i]) return;
+      const was = this.layerBoxes[i];
+      const now = boxes[i];
+      // A picture that stayed put (a playing video) is one rectangle, not two.
+      const same = was && now && was.every((v, k) => Math.abs(v - (now[k] as number)) < 0.05);
+      for (const box of same ? [now] : [was, now]) {
+        if (!box) continue;
+        const x = Math.max(0, Math.floor(box[0] * scale));
+        const y = Math.max(0, Math.floor(box[1] * scale));
+        const r = Math.min(W, Math.ceil((box[0] + box[2]) * scale));
+        const b = Math.min(H, Math.ceil((box[1] + box[3]) * scale));
+        if (r > x && b > y) rects.push([x, y, r - x, b - y]);
       }
-      ctx.globalAlpha = p.alpha * p.level;
-      const source = this.sourceOf(p.el);
-      if (p.shadow) {
-        ctx.save();
-        const [sr, sg, sb] = this.theme.shadow;
-        ctx.shadowColor = `rgba(${Math.round(sr * 255)},${Math.round(sg * 255)},${Math.round(sb * 255)},0.3)`;
-        ctx.shadowBlur = 24 * scale;
-        ctx.shadowOffsetY = 10 * scale;
-        ctx.fillStyle = source ? '#000' : p.color;
-        outline();
-        ctx.fill();
-        ctx.restore();
-      }
+    });
+    const area = rects.reduce((a, r) => a + r[2] * r[3], 0);
+    if (rects.length > 8 || area > W * H * 0.5) return null;
+    return rects;
+  }
+
+  /** Draws one painted element on the layer (with its shadow and tray when `full`). */
+  private drawPaint(ctx: CanvasRenderingContext2D, p: Paint, scale: number, full: boolean): void {
+    const b = p.body;
+    if (!b || b.w <= 0.5 || b.h <= 0.5 || p.level < 0.01) return;
+    const x = b.x - b.w;
+    const y = b.y - b.h;
+    const w = b.w * 2;
+    const h = b.h * 2;
+    const r = Math.min(p.radius, b.w, b.h);
+    const outline = (): void => {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+    };
+    if (p.tray && !full) return;
+    ctx.save();
+    if (p.tray) {
+      ctx.globalAlpha = 0.34 * p.level * p.alpha;
+      ctx.fillStyle = '#fff';
       outline();
-      ctx.clip();
-      if (p.color && !source) {
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    ctx.globalAlpha = p.alpha * p.level;
+    const source = this.sourceOf(p.el);
+    if (p.shadow && full) {
+      ctx.save();
+      const [sr, sg, sb] = this.theme.shadow;
+      ctx.shadowColor = `rgba(${Math.round(sr * 255)},${Math.round(sg * 255)},${Math.round(sb * 255)},0.3)`;
+      ctx.shadowBlur = 24 * scale;
+      // The shape that casts the shadow is drawn far off the layer and its shadow offset back, so only
+      // the shadow lands: a picture that is still empty (or see-through) shows no dark box.
+      const away = 100000;
+      ctx.shadowOffsetX = -away * scale;
+      ctx.shadowOffsetY = 10 * scale;
+      ctx.fillStyle = '#000';
+      ctx.translate(away, 0);
+      outline();
+      ctx.fill();
+      ctx.restore();
+    }
+    outline();
+    ctx.clip();
+    if (p.color && !source) {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(x, y, w, h);
+    }
+    if (source) {
+      const [iw, ih] = source.size;
+      let dw = w;
+      let dh = h;
+      if (p.fit === 'cover' || p.fit === 'contain') {
+        const k = p.fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+        dw = iw * k;
+        dh = ih * k;
+      }
+      if (p.fit === 'contain' && p.color) {
         ctx.fillStyle = p.color;
         ctx.fillRect(x, y, w, h);
       }
-      if (source) {
-        const [iw, ih] = source.size;
-        let dw = w;
-        let dh = h;
-        if (p.fit === 'cover' || p.fit === 'contain') {
-          const k = p.fit === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
-          dw = iw * k;
-          dh = ih * k;
-        }
-        if (p.fit === 'contain' && p.color) {
-          ctx.fillStyle = p.color;
-          ctx.fillRect(x, y, w, h);
-        }
-        const image = source.image instanceof HTMLImageElement ? fitted(source.image, dw * scale) : source.image;
-        ctx.drawImage(image, b.x - dw / 2, b.y - dh / 2, dw, dh);
-      }
-      ctx.restore();
+      const image = source.image instanceof HTMLImageElement ? fitted(source.image, dw * scale) : source.image;
+      ctx.drawImage(image, b.x - dw / 2, b.y - dh / 2, dw, dh);
     }
-    this.layerChanged = true;
-    return live;
+    ctx.restore();
   }
 
   private sourceOf(el: HTMLElement): { image: CanvasImageSource; size: [number, number] } | null {
@@ -1139,8 +1286,54 @@ export class Surface {
     return null;
   }
 
+  /**
+   * How many device pixels per CSS pixel the glass is drawn at. A very large surface keeps to a pixel
+   * budget (the glass is soft, and the page's own text and edges stay sharp), and while frames run long
+   * during continuous motion the glass steps its resolution down, then back up when it can, and draws
+   * full again at rest. Steps of 0.25, so the canvas isn't reallocated for every small change.
+   */
   private scale(): number {
-    return Math.min(Math.max(1, window.devicePixelRatio || 1), this.options.maxScale ?? 2);
+    const dpr = Math.min(Math.max(1, window.devicePixelRatio || 1), this.options.maxScale ?? 2);
+    const budget = Math.sqrt(PIXEL_BUDGET / Math.max(1, this.width * this.height));
+    const s = Math.min(dpr, Math.max(1, budget)) * this.quality;
+    return Math.max(0.5, Math.round(s * 4) / 4);
+  }
+
+  /** Watches frame times while the glass moves, and trades sharpness for a steady 60fps when needed. */
+  private pace(moving: boolean): boolean {
+    const now = performance.now();
+    const gap = now - this.lastFrameAt;
+    this.lastFrameAt = now;
+    if (!moving) {
+      // At rest: one more frame at full sharpness.
+      this.slowFrames = this.fastFrames = 0;
+      this.qualityCap = 1;
+      if (this.quality < 1) {
+        this.quality = 1;
+        return true;
+      }
+      return false;
+    }
+    if (gap > 100) return false;
+    // The screen's frame interval, from the quickest frames seen (16.7ms at 60Hz, 8.3ms at 120Hz): a frame
+    // a fifth longer than that has missed it (Safari's run at ~20ms, under a fixed 22ms bar).
+    this.period = gap < this.period ? Math.max(6, gap) : this.period + (gap - this.period) * 0.002;
+    if (gap > this.period * 1.2) {
+      this.fastFrames = 0;
+      if (++this.slowFrames >= 4 && this.quality > 0.5) {
+        // Too slow here: step down, and don't climb back to this level until the motion stops.
+        this.qualityCap = Math.min(this.qualityCap, this.quality - 0.25);
+        this.quality = Math.max(0.5, this.quality - 0.25);
+        this.slowFrames = 0;
+      }
+    } else {
+      this.slowFrames = Math.max(0, this.slowFrames - 1);
+      if (this.quality < this.qualityCap && ++this.fastFrames >= 90) {
+        this.quality = Math.min(this.qualityCap, this.quality + 0.25);
+        this.fastFrames = 0;
+      }
+    }
+    return false;
   }
 
   /** The soft letters of a text made of glass, redrawn only when its text, font, size or scale change. */
@@ -1179,9 +1372,7 @@ export class Surface {
       const m = s.measureText(text);
       s.fillText(text, x, h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
       c.clearRect(0, 0, soft.width, soft.height);
-      c.filter = `blur(${(blur * scale).toFixed(1)}px)`;
-      c.drawImage(sharp, 0, 0);
-      c.filter = 'none';
+      blurInto(c, sharp, blur * scale);
       p.glyph = { canvas: soft, key, version: (p.glyph?.version ?? 0) + 1, pad, spread };
     }
     const g = p.glyph;
@@ -1250,20 +1441,107 @@ export class Surface {
         veil: this.backdropVeil,
       };
     }
+    const islands = this.islands();
+    const scale = this.scale();
+    const light: [number, number] = [Math.cos(this.lightAngle), Math.sin(this.lightAngle)];
+    const glow = this.glowNow(this.options.reducedMotion ?? this.calm?.matches ?? false);
+    const damage = this.damage(islands, scale, light, glow, backdrop);
+    if (damage === 'none') return;
     const frame: Frame = {
       width: this.width,
       height: this.height,
-      scale: this.scale(),
+      scale,
       theme: this.theme,
       clock: this.clock,
       layer: this.layer,
       layerChanged: this.layerChanged,
-      islands: this.islands(),
+      layerDirty: this.layerDirty,
+      islands,
       backdrop,
-      light: [Math.cos(this.lightAngle), Math.sin(this.lightAngle)],
-      glow: this.glowNow(this.options.reducedMotion ?? this.calm?.matches ?? false),
+      light,
+      glow,
+      damage,
     };
-    if (this.renderer.draw(this, this.canvas, frame)) this.layerChanged = false;
+    if (this.renderer.draw(this, this.canvas, frame)) {
+      this.drawn = this.pending;
+      this.layerChanged = false;
+      // Once the canvas holds a frame, what it now draws (pictures, closed menus' labels, already written)
+      // can hand over: until then CSS keeps pictures showing as elements and hidden drops out of sight.
+      if (!this.host.classList.contains('lg-drawn')) this.host.classList.add('lg-drawn');
+    } else this.drawn = null;
+  }
+
+  /**
+   * What changed since the canvas was last drawn: 'none' (nothing: it is left as it is), a rectangle
+   * (only some glass moved, or a picture under it changed: only that is drawn), or null (draw it all).
+   * A big surface redrawn whole for a small knob costs the GPU every frame, Safari's most of all.
+   */
+  private damage(
+    islands: readonly Island[],
+    scale: number,
+    light: readonly [number, number],
+    glow: Frame['glow'],
+    backdrop: Frame['backdrop'],
+  ): readonly [number, number, number, number] | null | 'none' {
+    const r = (v: number): number => Math.round(v * 100) / 100;
+    // Ripples on filling glass move with the clock, everywhere at once.
+    const ripples = islands.some((i) => ((i.flood ?? 0) > 0 && (i.flood ?? 0) < 1) || i.drops.some((d) => (d.fill ?? 0) > 0.001 && (d.fill ?? 0) < 0.999));
+    const whole = [
+      this.width, this.height, scale, light.map(r), glow ? glow.map(r) : 0, ripples ? r(this.clock) : 0,
+      backdrop ? [backdrop.offset.map(r), backdrop.viewport, backdrop.blur, backdrop.veil] : 0,
+    ].join('|');
+    const looks: string[] = [];
+    const bounds: ([number, number, number, number] | null)[] = [];
+    for (const island of islands) {
+      const here = island.drops.filter((d) => d.w > 0.5 && d.h > 0.5);
+      looks.push(`${island.kind}|${island.merge}|${r(island.flood ?? 0)}|${island.glyph?.version ?? ''}|${here
+        .map((d) => `${r(d.x)},${r(d.y)},${r(d.w)},${r(d.h)},${d.r},${r(d.fill ?? 0)},${r(d.red ?? 0)},${d.pale ? 1 : 0},${r(d.level ?? 1)},${d.magnify ? 1 : 0}`)
+        .join(';')}`);
+      if (!here.length) {
+        bounds.push(null);
+        continue;
+      }
+      // The same box the renderer draws the island in: its drops and how far the glass reaches past them.
+      const reach = REACH + island.merge / 4 + 2;
+      let [left, top, right, bottom] = [1e9, 1e9, -1e9, -1e9];
+      for (const d of here) {
+        left = Math.min(left, d.x - d.w);
+        right = Math.max(right, d.x + d.w);
+        top = Math.min(top, d.y - d.h);
+        bottom = Math.max(bottom, d.y + d.h);
+      }
+      bounds.push([left - reach, top - reach, right - left + reach * 2, bottom - top + reach * 2]);
+    }
+    this.pending = { whole, theme: this.theme, looks, bounds };
+    const was = this.drawn;
+    if (!was || was.whole !== whole || was.theme !== this.theme || was.looks.length !== looks.length) return null;
+    if (this.layerChanged && !this.layerDirty) return null;
+    const rects: [number, number, number, number][] = [];
+    looks.forEach((look, i) => {
+      if (look === was.looks[i]) return;
+      for (const b of [was.bounds[i], bounds[i]]) if (b) rects.push(b);
+    });
+    if (this.layerChanged && this.layerDirty) {
+      // A picture under the glass changed there: what refracts it, a reach around, is drawn again.
+      const k = this.layerScale || 1;
+      for (const [x, y, w, h] of this.layerDirty) rects.push([x / k - REACH, y / k - REACH, w / k + REACH * 2, h / k + REACH * 2]);
+    }
+    if (!rects.length) return this.layerChanged ? null : 'none';
+    let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
+    for (const [x, y, w, h] of rects) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + w);
+      y1 = Math.max(y1, y + h);
+    }
+    x0 = Math.max(0, x0);
+    y0 = Math.max(0, y0);
+    x1 = Math.min(this.width, x1);
+    y1 = Math.min(this.height, y1);
+    if (x1 <= x0 || y1 <= y0) return 'none';
+    // Most of it changed: drawing it whole costs the same.
+    if ((x1 - x0) * (y1 - y0) > this.width * this.height * 0.6) return null;
+    return [x0, y0, x1 - x0, y1 - y0];
   }
 }
 
@@ -1279,10 +1557,14 @@ export class Surface {
 export function refreshTheme(): void {
   for (const s of live) s.retheme();
 }
-// A surface showing the page backdrop shows a different part of it when the page scrolls or resizes.
+// A surface showing the page backdrop shows a different part of it when the page scrolls or resizes. A
+// scroll moves only what is inside the element that scrolled: a panel scrolling beside a frosted sidebar
+// leaves the sidebar where it is, so it is not drawn again (in Safari each redraw of a big surface costs).
 if (typeof window !== 'undefined') {
-  const move = (): void => {
-    for (const s of live) if (s.backdropUrl) s.wake();
+  const move = (e: Event): void => {
+    const by = e.type === 'scroll' ? e.target : null;
+    const all = !by || by === document || by === window || by === document.documentElement || by === document.body;
+    for (const s of live) if (s.backdropUrl && (all || (by instanceof Node && by.contains(s.host)))) s.wake();
   };
   window.addEventListener('scroll', move, { capture: true, passive: true });
   window.addEventListener('resize', move, { passive: true });

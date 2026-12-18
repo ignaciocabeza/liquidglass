@@ -13,6 +13,8 @@ The first release.
 - Four tones (sky, dusk, mint, night). Every colour is a CSS custom property.
 - Follows Apple's Liquid Glass guidance: tinted glass, light from within on touch, adaptive shadows and soft scroll edges, with Reduce Motion, Reduce Transparency and Increase Contrast support.
 - One photo behind the whole page, shared by every surface (`--lg-backdrop`).
+- Draws only what changed: a moving knob or a playing video redraws just its part, and scrolling redraws only what moved. 60fps in Chrome, Safari and Firefox.
+- No flash while the glass starts: the look before it matches each tone, glass text waits for the glass, closed menus never show, and the Astro `Timeline` draws its clips on the server.
 
 ### Added
 

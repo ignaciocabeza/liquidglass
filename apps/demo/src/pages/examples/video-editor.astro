@@ -1,8 +1,10 @@
 ---
 import VideoEditor from '../../examples/VideoEditor.tsx';
 import Site from '../../layouts/Site.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 <Site title="Video editor · liquidglass" description="A small video editor built with liquidglass/react." full>
   <h1 class="visually-hidden">Video editor</h1>
-  <VideoEditor client:only="react" />
+  <link rel="preload" as="image" href={`${base}images/beach.jpg`} fetchpriority="high" />
+  <VideoEditor client:load />
 </Site>
