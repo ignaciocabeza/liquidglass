@@ -169,6 +169,8 @@ them on an ancestor (a `data-theme` on `<html>`), call `refreshTheme()` from `@i
   --lg-ground-2: #f6cfa9;
   --lg-ground-3: #e08c62;
   --lg-accent: #b4441f;    /* the fill colour: toggles, progress, drop areas */
+  --lg-accent-ink: #b4441f; /* the accent as text on the ground (default: --lg-accent) */
+  --lg-marker-ink: #b4441f; /* the current item's text on a glass marker (default: --lg-accent) */
   --lg-danger: #c22b1c;
   --lg-thread: #c2602f;    /* timeline item lines and the scrollbar */
   --lg-shadow: #7a3416;    /* the tint of drop shadows */

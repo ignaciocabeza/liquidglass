@@ -35,7 +35,7 @@
 body.lg-root { --lg-page: var(--doc-page); background: var(--doc-page); }
 :root[data-theme="dusk"] body.lg-root { --lg-ground-1: #f6dccb; --lg-ground-2: #e2b9b4; --lg-ground-3: #9d8fbb; --lg-accent: #8a3d6b; --lg-accent-hi: #a2507f; --lg-thread: #a05582; --lg-shadow: #5d3d66; }
 :root[data-theme="mint"] body.lg-root { --lg-ground-1: #e6f5ef; --lg-ground-2: #bfe2d3; --lg-ground-3: #84bea7; --lg-accent: #17725a; --lg-accent-hi: #23876c; --lg-thread: #2b8b70; --lg-shadow: #1d5c4b; }
-:root[data-theme="night"] body.lg-root { --lg-glass-fallback: rgb(255 255 255 / 0.1); --lg-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.32), 0 3px 10px rgb(0 0 0 / 0.3); --lg-ground-1: #4a5b84; --lg-ground-2: #2c3a5e; --lg-ground-3: #17213b; --lg-ink: #eef3fb; --lg-ink-soft: #b9c6dc; --lg-scroll-thumb: #b4c3d8; --lg-accent: #3d8fd6; --lg-accent-hi: #56a2e2; --lg-thread: #6aa8e0; --lg-shadow: #050a18; }
+:root[data-theme="night"] body.lg-root { --lg-accent-ink: #8cc4f5; --lg-marker-ink: #0e2d52; --lg-glass-fallback: rgb(255 255 255 / 0.1); --lg-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.32), 0 3px 10px rgb(0 0 0 / 0.3); --lg-ground-1: #4a5b84; --lg-ground-2: #2c3a5e; --lg-ground-3: #17213b; --lg-ink: #eef3fb; --lg-ink-soft: #b9c6dc; --lg-scroll-thumb: #b4c3d8; --lg-accent: #3d8fd6; --lg-accent-hi: #56a2e2; --lg-thread: #6aa8e0; --lg-shadow: #050a18; }
 /* The docs' own glass (header, sidebar, tabs, props panel) sits on the page colour. */
 html .lg-nav-glass:not([data-tone]), html .lg-nav-card:not([data-tone]) { --lg-ground-1: var(--doc-glass-1); --lg-ground-2: var(--doc-glass-2); --lg-ground-3: var(--doc-glass-3); }
 
@@ -50,7 +50,7 @@ body {
   font: 500 16px/1.55 var(--lg-font);
   overflow-x: clip;
 }
-a { color: var(--lg-accent); }
+a { color: var(--lg-accent-ink, var(--lg-accent)); }
 .site-head {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
@@ -94,7 +94,7 @@ pre { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 16px; back
 .badge.react { background: #dff2f8; color: #0b6987; }
 .badge.astro { background: #f3e6fb; color: #6b2e8f; }
 details.code { width: 100%; margin-top: 6px; }
-details.code summary { cursor: pointer; color: var(--lg-accent); font-size: 14px; list-style: none; }
+details.code summary { cursor: pointer; color: var(--lg-accent-ink, var(--lg-accent)); font-size: 14px; list-style: none; }
 details.code summary::-webkit-details-marker { display: none; }
 details.code summary::before { content: "‹/› "; }
 details.code pre { margin-top: 8px; }
@@ -148,7 +148,7 @@ body.full { display: flex; flex-direction: column; height: 100dvh; overflow: hid
 
 /* ---------- component pages ---------- */
 .page h1 { margin: 0; font-size: clamp(32px, 4.6vw, 50px); line-height: 1.08; font-weight: 700; letter-spacing: -0.015em; }
-.doc-group { margin: 0 0 6px; color: var(--lg-accent); font-size: 15px; font-weight: 700; }
+.doc-group { margin: 0 0 6px; color: var(--lg-accent-ink, var(--lg-accent)); font-size: 15px; font-weight: 700; }
 .doc-also { color: var(--lg-ink-soft); font-size: 0.5em; font-weight: 500; letter-spacing: 0; }
 .doc > h2 { margin-top: 48px; }
 .pg { display: grid; gap: 18px; min-width: 0; margin-top: 32px; }
@@ -434,7 +434,7 @@ pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 
 .release-list.plain li { margin: 7px 0; color: var(--lg-ink-soft); }
 .release-list.plain strong { color: var(--lg-ink); margin-right: 4px; }
 .change-name { color: var(--lg-ink); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13.5px; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--lg-accent) 35%, transparent); }
-.change-name:hover { color: var(--lg-accent); border-bottom-color: currentColor; }
+.change-name:hover { color: var(--lg-accent-ink, var(--lg-accent)); border-bottom-color: currentColor; }
 
 /* The SideNav playground's panel: a sidebar, or (compact) a tab bar; the attribute switches it, so the
    change morphs as one view transition. */

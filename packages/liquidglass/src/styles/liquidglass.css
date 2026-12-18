@@ -95,6 +95,9 @@
   --lg-scroll-thumb: #b4c3d8;
   --lg-accent: #2b78bd;
   --lg-accent-hi: #3d8fd6;
+  /* Accent as text: lighter on the dark ground; dark on a light glass marker. */
+  --lg-accent-ink: #8cc4f5;
+  --lg-marker-ink: #0e2d52;
   --lg-thread: #6aa8e0;
   --lg-shadow: #050a18;
   /* Before the glass draws: a dark see-through pill, as the glass will look, not a light one. */
@@ -1535,10 +1538,14 @@
 
 /* How the current item is marked (marker on Nav, SideNav, Select). fill is the default: a filled drop.
    glass: a plain glass drop, the text in the accent colour. text: no drop, accent text and a small bar. */
-:is(.lg-nav, .lg-sidenav)[data-marker="glass"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current],
+:is(.lg-nav, .lg-sidenav)[data-marker="glass"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current] {
+  /* On the marker's glass, which is light on every tone (night sets a dark ink for it). */
+  color: var(--lg-marker-ink, var(--lg-accent));
+}
 :is(.lg-nav, .lg-sidenav)[data-marker="text"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current],
 .lg-nav[data-marker="text"] .lg-nav-trigger[data-current] {
-  color: var(--lg-accent);
+  /* On the ground itself (night sets a lighter accent for text). */
+  color: var(--lg-accent-ink, var(--lg-accent));
 }
 .lg-sidenav[data-marker="text"] .lg-sidenav-item[aria-current]::before,
 .lg-nav[data-marker="text"] .lg-nav-item[aria-current]::before {
