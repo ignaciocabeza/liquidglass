@@ -132,7 +132,7 @@ Every component has a page with a playground (change its props, copy the React o
 | `Expand` | A button that opens into a row of buttons ("Add"). With `replace`, the trigger is replaced by its items ("Edit clip"). |
 | `Popover` + `MenuItem` | A round button whose frosted glass grows into a menu panel. It opens below when it fits and above when it doesn't (`side="auto"`). |
 | `Nav` | A navigation bar: the current page on a filled drop, a drop that moves to the hovered link, and menus that grow out of their trigger as glass cards. `size` (default `sm`). |
-| `Select` | A dropdown: a pill showing the chosen option, with a glass card of options that grows out of it. `size` (default `sm`). |
+| `Select` | A dropdown: a frosted pill showing the chosen option, with a glass card of options that grows out of it; a tick marks the chosen one. `size` (default `sm`), `material` (default `regular`), `marker` (default `check`). |
 | `SideNav` | A side navigation: links in sections in a scrolling list, the current page on a filled drop, a drop that follows the hovered link. |
 | `CommandMenu` | A ⌘K menu: a dialog that searches your pages and actions; the arrow keys move the selection through the matches. |
 | `ScrollArea` | Native scrolling with a glass scrollbar: a slim tinted thumb with a glass rim that grows a little when hovered or dragged. Set `ground` to your page's background colour to blend it in. |

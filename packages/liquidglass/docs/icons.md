@@ -1,6 +1,6 @@
 # Icons
 
-155 line icons, 24×24, drawn in the text colour. Use them by name: `<Icon name="trash" />`. Find one by what it means with `findIcons('delete')` from `@ignaciocabeza/liquidglass`.
+156 line icons, 24×24, drawn in the text colour. Use them by name: `<Icon name="trash" />`. Find one by what it means with `findIcons('delete')` from `@ignaciocabeza/liquidglass`.
 
 ## Actions
 | Name | Means |
@@ -141,6 +141,7 @@
 | `file` | page, blank, new file, paper |
 | `document` | doc, text file, page, article, report |
 | `code` | brackets, html, developer, source, embed |
+| `markdown` | md, text, docs, copy as markdown, format |
 | `terminal` | console, command line, shell, prompt, cli |
 | `database` | storage, data, server, table, records |
 | `archive` | box, store, zip, backup, old |

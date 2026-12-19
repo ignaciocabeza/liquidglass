@@ -931,17 +931,17 @@ function SelectPreview({ p }: { p: Props }) {
 const select: Spec = {
   controls: [
     { name: 'options', label: 'options (comma separated)', type: 'text', default: '720p, 1080p, 4K' },
-    { name: 'marker', type: 'enum', options: ['fill', 'glass', 'text'], default: 'fill' },
+    { name: 'marker', type: 'enum', options: ['check', 'fill', 'glass', 'text'], default: 'check' },
     tones,
   ],
   render: (p) => <SelectPreview p={p} />,
   react: (p) => {
     const opts = s(p.options).split(',').map((o) => o.trim()).filter(Boolean).map((o) => `{ value: '${o.toLowerCase()}', label: '${o}' }`);
-    return el('Select', [['label', 'Quality'], ['tone', p.tone === 'sky' ? undefined : s(p.tone)], ['marker', s(p.marker), 'fill'], ['value', '{quality}'], ['onValueChange', '{setQuality}'], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]);
+    return el('Select', [['label', 'Quality'], ['tone', p.tone === 'sky' ? undefined : s(p.tone)], ['marker', s(p.marker), 'check'], ['value', '{quality}'], ['onValueChange', '{setQuality}'], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]);
   },
   astro: (p) => {
     const opts = s(p.options).split(',').map((o) => o.trim()).filter(Boolean).map((o) => `{ value: '${o.toLowerCase()}', label: '${o}' }`);
-    return el('Select', [['label', 'Quality'], ['tone', p.tone === 'sky' ? undefined : s(p.tone)], ['marker', s(p.marker), 'fill'], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]);
+    return el('Select', [['label', 'Quality'], ['tone', p.tone === 'sky' ? undefined : s(p.tone)], ['marker', s(p.marker), 'check'], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]);
   },
 };
 

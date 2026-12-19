@@ -405,6 +405,12 @@ export const ICONS = {
   file: { body: FILE, group: 'Files', tags: ['page', 'blank', 'new file', 'paper'] },
   document: { body: `${FILE}<path d="M8.5 13h7M8.5 16.5h5"/>`, group: 'Files', tags: ['doc', 'text file', 'page', 'article', 'report'] },
   code: { body: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/>', group: 'Files', tags: ['brackets', 'html', 'developer', 'source', 'embed'] },
+  markdown: {
+    body: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 15V9l2.5 3L11 9v6M16 9v5.5M13.7 12.8 16 15l2.3-2.2"/>',
+    stroke: 1.8,
+    group: 'Files',
+    tags: ['md', 'text', 'docs', 'copy as markdown', 'format'],
+  },
   terminal: {
     body: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/>',
     group: 'Files',

@@ -30,15 +30,17 @@ interface Props {
   /** The element: nav (default) or div, for a Nav that is not navigation. */
   as?: 'nav' | 'div';
   role?: string;
-  /** How the current item is marked: fill (default), glass or text. */
+  /** How the current item is marked: fill (default), glass, text or check. */
   marker?: Marker;
   /** The bar's height: xs 36px, sm 44px (default), md 56px, lg 64px. */
   size?: 'xs' | 'sm' | 'md' | 'lg';
+  /** The bar's panel material (thin, regular, thick): the page behind it blurred and veiled, so it shows on a photo. */
+  material?: 'thin' | 'regular' | 'thick';
   class?: string;
   id?: string;
   style?: string;
 }
-const { items, label, tone, as: Tag = 'nav', role, marker = 'fill', size, class: className, id, style } = Astro.props;
+const { items, label, tone, as: Tag = 'nav', role, marker = 'fill', size, material, class: className, id, style } = Astro.props;
 const uid = `lg-nav-${Math.random().toString(36).slice(2, 8)}`;
 const isMenu = (i: Link | Menu): i is Menu => 'items' in i;
 const holds = (i: Link | Menu): boolean => (isMenu(i) ? i.mark !== false && i.items.some((l) => l.current) : Boolean(i.current));
@@ -46,7 +48,7 @@ const drop = (on: boolean) => markerAttrs(marker, on);
 const dataTone = tone;
 ---
 <Tag id={id} class:list={['lg-nav', className]} aria-label={label} role={role} style={style} data-marker={marker} data-size={size && size !== 'sm' ? size : undefined}>
-  <div class="lg-nav-glass lg-surface" data-glass-surface data-tone={dataTone}>
+  <div class="lg-nav-glass lg-surface" data-glass-surface data-tone={dataTone} data-material={material}>
     <div class="lg-nav-row" data-glass-group="glass" data-glass-merge="14">
       <span class="lg-nav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true"></span>
       {items.map((item, i) => {

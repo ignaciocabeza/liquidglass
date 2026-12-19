@@ -4,9 +4,18 @@ Notable changes to liquidglass. The format follows [Keep a Changelog](https://ke
 
 ## 0.3.1 - 2026-12-19
 
+### Changed
+
+- `Select` shows on any background: its button is frosted (`material`, default `regular`), like its menu. The whole button lights up under the pointer and while open, instead of a smaller drop sliding inside it.
+- `Select` marks the chosen option with a tick before it (`marker="check"`, the new default). `marker="fill"` gives the old look.
+- A `Select` menu is at least as wide as its button, and lines up with its left edge.
+
 ### Added
 
 - The docs ship in the package, in Markdown, for AI agents working in your project: `AGENTS.md` has the rules for using the library and a list of every page, and `docs/` has the guides, one page per component (props, events, React and Astro code) and every icon with what it means. They match the installed version.
+- `marker="check"` on `Nav`, for its menus: a tick before the current item, in the text colour.
+- `material` on `Nav`: blurs and veils what is behind the bar, so it shows on a photo.
+- The `markdown` icon.
 
 ## 0.3.0 - 2026-12-19
 

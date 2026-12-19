@@ -30,7 +30,7 @@ export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   /** A panel material for the list: the page backdrop blurred and veiled in the page colour (see Surface). */
   material?: Material;
   /** How the current page is marked: fill (default), glass or text. */
-  marker?: Marker;
+  marker?: Exclude<Marker, 'check'>;
   /** Items melt as they scroll to an edge with more past it: true or 'soft' (default), 'hard', 'dim' or false. */
   edge?: boolean | 'soft' | 'hard' | 'dim';
   /** Show it as a tab bar: only the links marked tab, in a row. The change morphs. */

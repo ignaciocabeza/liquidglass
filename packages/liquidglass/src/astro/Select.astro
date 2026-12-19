@@ -13,15 +13,17 @@ interface Props {
   /** Its accessible name. */
   label?: string;
   tone?: 'sky' | 'dusk' | 'mint' | 'night';
-  /** How the chosen option is marked: fill (default), glass or text. */
-  marker?: 'fill' | 'glass' | 'text';
+  /** How the chosen option is marked: check (default, a tick before it), fill, glass or text. */
+  marker?: 'check' | 'fill' | 'glass' | 'text';
   /** The pill's height: xs 36px, sm 44px (default), md 56px, lg 64px. */
   size?: 'xs' | 'sm' | 'md' | 'lg';
+  /** The pill's panel material: thin, regular (default) or thick. It keeps the pill visible on a photo. */
+  material?: 'thin' | 'regular' | 'thick';
   class?: string;
   id?: string;
   style?: string;
 }
-const { options, value, label, tone, marker, size, class: className, id, style } = Astro.props;
+const { options, value, label, tone, marker = 'check', size, material = 'regular', class: className, id, style } = Astro.props;
 const current = options.find((o) => o.value === value) ?? options[0];
 ---
 <Nav
@@ -34,5 +36,6 @@ const current = options.find((o) => o.value === value) ?? options[0];
   tone={tone}
   marker={marker}
   size={size}
+  material={material}
   items={[{ label: current?.label ?? '', mark: false, items: options.map((o) => ({ label: o.label, value: o.value, current: o.value === current?.value })) }]}
 />

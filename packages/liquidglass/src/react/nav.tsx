@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes, useEffect, useId, useImperativeHandle, useRef } from 'react';
 import { type Marker, markerAttrs, navBar } from '../core/nav.ts';
+import type { Material } from '../core/material.ts';
 import { Surface, Icon, inert, type Size, type Tone, useIsoLayoutEffect } from './surface.tsx';
 
 export interface NavLink {
@@ -26,10 +27,12 @@ export interface NavProps extends Omit<HTMLAttributes<HTMLElement>, 'children' |
   onSelect?: (value: string) => void;
   /** The element: nav (default) or div, for a Nav that is not navigation. */
   as?: 'nav' | 'div';
-  /** How the current item is marked: fill (default), glass or text. */
+  /** How the current item is marked: fill (default), glass, text or check. */
   marker?: Marker;
   /** The bar's height: xs 36px, sm 44px (default), md 56px, lg 64px. */
   size?: Size;
+  /** The bar's panel material (thin, regular, thick): the page behind it blurred and veiled, so it shows on a photo. */
+  material?: Material;
 }
 const isMenu = (i: NavLink | NavMenu): i is NavMenu => 'items' in i;
 const holds = (i: NavLink | NavMenu): boolean => (isMenu(i) ? i.mark !== false && i.items.some((l) => l.current) : Boolean(i.current));
@@ -40,7 +43,7 @@ const keyOf = (l: NavLink): string => l.href ?? `=${l.value}`;
  * second drop flows out of it to the link you point at. An item with `items`
  * is a menu: a card of glass that pours out of its trigger and wobbles into place under it.
  */
-export const Nav = forwardRef<HTMLElement, NavProps>(function Nav({ items, label, tone, onSelect, as: Tag = 'nav', marker = 'fill', size, className, ...rest }, ref) {
+export const Nav = forwardRef<HTMLElement, NavProps>(function Nav({ items, label, tone, onSelect, as: Tag = 'nav', marker = 'fill', size, material, className, ...rest }, ref) {
   const root = useRef<HTMLElement>(null);
   const uid = useId();
   const chosen = useRef(onSelect);
@@ -57,7 +60,7 @@ export const Nav = forwardRef<HTMLElement, NavProps>(function Nav({ items, label
   }, []);
   return (
     <Tag ref={root as never} className={['lg-nav', className].filter(Boolean).join(' ')} aria-label={label} data-lg-controlled="" data-marker={marker} data-size={size && size !== 'sm' ? size : undefined} {...rest}>
-      <Surface tone={tone} className="lg-nav-glass">
+      <Surface tone={tone} material={material} className="lg-nav-glass">
         <div className="lg-nav-row" data-glass-group="glass" data-glass-merge="14">
           <span className="lg-nav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true" />
           {items.map((item, i) => {
@@ -125,13 +128,15 @@ export interface SelectProps extends Omit<HTMLAttributes<HTMLDivElement>, 'child
   /** Its accessible name. */
   label?: string;
   tone?: Tone;
-  /** How the chosen option is marked: fill (default), glass or text. */
+  /** How the chosen option is marked: check (default, a tick before it), fill, glass or text. */
   marker?: Marker;
   /** The pill's height: xs 36px, sm 44px (default), md 56px, lg 64px. */
   size?: Size;
+  /** The pill's panel material: thin, regular (default) or thick. It keeps the pill visible on a photo. */
+  material?: Material;
 }
 /** A dropdown of glass: a pill showing the choice, whose card of options pours out of it. */
-export const Select = forwardRef<HTMLElement, SelectProps>(function Select({ options, value, onValueChange, label, tone, marker, size, className, ...rest }, ref) {
+export const Select = forwardRef<HTMLElement, SelectProps>(function Select({ options, value, onValueChange, label, tone, marker = 'check', size, material = 'regular', className, ...rest }, ref) {
   const current = options.find((o) => o.value === value) ?? options[0];
   return (
     <Nav
@@ -144,6 +149,7 @@ export const Select = forwardRef<HTMLElement, SelectProps>(function Select({ opt
       onSelect={onValueChange}
       marker={marker}
       size={size}
+      material={material}
       items={[{ label: current?.label ?? '', mark: false, items: options.map((o) => ({ label: o.label, value: o.value, current: o.value === current?.value })) }]}
       {...rest}
     />

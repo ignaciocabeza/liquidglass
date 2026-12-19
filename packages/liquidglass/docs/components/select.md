@@ -46,7 +46,8 @@ import { Select } from '@ignaciocabeza/liquidglass/astro';
 | Prop | Type | Description |
 | --- | --- | --- |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` default `'sm'` | The height: 36, 44, 56 or 64 px, the same scale as Button. |
-| `marker` | `'fill' \| 'glass' \| 'text'` default `'fill'` | How the chosen option is marked in the list: filled with colour, on plain glass with accent text, or in accent text with a small bar. |
+| `marker` | `'check' \| 'fill' \| 'glass' \| 'text'` default `'check'` | How the chosen option is marked in the list: a tick before it, filled with colour, on plain glass with accent text, or in accent text with a small bar. |
+| `material` | `'thin' \| 'regular' \| 'thick'` default `'regular'` | How much the button blurs and veils what is behind it, so it stays visible on a photo. |
 | `options` | `{ value, label }[]` | The choices. |
 | `value` | `string` | The chosen value. By default, the first option is chosen. |
 | `onValueChange` | `(value: string) => void` | Runs when an option is chosen. React only. |

@@ -202,7 +202,8 @@ export const DOCS: Doc[] = [
     description: 'A navigation bar of links that marks the page you are on. A highlight follows the link you point at, and an item with its own links opens a menu. This site’s header is a Nav.',
     props: [
       { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: "'sm'", description: 'The height: 36, 44, 56 or 64 px, the same scale as Button.' },
-      { name: 'marker', type: "'fill' | 'glass' | 'text'", default: "'fill'", description: 'How the current item is marked: filled with colour, on plain glass with accent text, or in accent text with a small bar.' },
+      { name: 'marker', type: "'fill' | 'glass' | 'text' | 'check'", default: "'fill'", description: 'How the current item is marked: filled with colour, on plain glass with accent text, in accent text with a small bar, or (in a menu) with a tick before it.' },
+      { name: 'material', type: "'thin' | 'regular' | 'thick'", description: 'Blurs and veils what is behind the bar, so it stays visible on a photo. By default the bar is glass only.' },
       { name: 'items', type: '({ label, href, current? } | { label, items })[]', description: 'The links, and menus of links. `current` marks the page you are on, and a menu that holds it is marked too.' },
       { name: 'label', type: 'string', description: 'The navigation’s accessible name.' },
       { name: 'tone', type: "'sky' | 'dusk' | 'mint' | 'night'", description: 'A ready-made set of background colours behind the glass. By default they are a pale blue-grey. You can also set `--lg-ground-1/2/3` on `.lg-nav-glass`.' },
@@ -290,7 +291,8 @@ export const DOCS: Doc[] = [
     description: 'A dropdown for choosing one option from a list. It shows the current choice; press it to open the list. For two to four short options, use Segmented instead.',
     props: [
       { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: "'sm'", description: 'The height: 36, 44, 56 or 64 px, the same scale as Button.' },
-      { name: 'marker', type: "'fill' | 'glass' | 'text'", default: "'fill'", description: 'How the chosen option is marked in the list: filled with colour, on plain glass with accent text, or in accent text with a small bar.' },
+      { name: 'marker', type: "'check' | 'fill' | 'glass' | 'text'", default: "'check'", description: 'How the chosen option is marked in the list: a tick before it, filled with colour, on plain glass with accent text, or in accent text with a small bar.' },
+      { name: 'material', type: "'thin' | 'regular' | 'thick'", default: "'regular'", description: 'How much the button blurs and veils what is behind it, so it stays visible on a photo.' },
       { name: 'options', type: '{ value, label }[]', description: 'The choices.' },
       { name: 'value', type: 'string', description: 'The chosen value. By default, the first option is chosen.' },
       { name: 'onValueChange', type: '(value: string) => void', description: 'Runs when an option is chosen. React only.' },

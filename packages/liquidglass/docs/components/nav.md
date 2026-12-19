@@ -60,7 +60,8 @@ import { Nav } from '@ignaciocabeza/liquidglass/astro';
 | Prop | Type | Description |
 | --- | --- | --- |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` default `'sm'` | The height: 36, 44, 56 or 64 px, the same scale as Button. |
-| `marker` | `'fill' \| 'glass' \| 'text'` default `'fill'` | How the current item is marked: filled with colour, on plain glass with accent text, or in accent text with a small bar. |
+| `marker` | `'fill' \| 'glass' \| 'text' \| 'check'` default `'fill'` | How the current item is marked: filled with colour, on plain glass with accent text, in accent text with a small bar, or (in a menu) with a tick before it. |
+| `material` | `'thin' \| 'regular' \| 'thick'` | Blurs and veils what is behind the bar, so it stays visible on a photo. By default the bar is glass only. |
 | `items` | `({ label, href, current? } \| { label, items })[]` | The links, and menus of links. `current` marks the page you are on, and a menu that holds it is marked too. |
 | `label` | `string` | The navigation’s accessible name. |
 | `tone` | `'sky' \| 'dusk' \| 'mint' \| 'night'` | A ready-made set of background colours behind the glass. By default they are a pale blue-grey. You can also set `--lg-ground-1/2/3` on `.lg-nav-glass`. |

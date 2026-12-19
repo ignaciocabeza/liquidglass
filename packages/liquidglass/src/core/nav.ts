@@ -27,13 +27,14 @@ import { placeThumb } from './behaviors.ts';
 
 /**
  * How the current item is marked: fill (a drop filled with the accent colour), glass (a plain glass
- * drop, the text in the accent colour) or text (no drop: accent text and a small bar).
+ * drop, the text in the accent colour), text (no drop: accent text and a small bar) or check (no drop:
+ * a tick before a menu item, as in a Select).
  */
-export type Marker = 'fill' | 'glass' | 'text';
+export type Marker = 'fill' | 'glass' | 'text' | 'check';
 
 /** The attributes that mark an item as current, for `marker`. `anchor`: other drops melt into it. */
 export function markerAttrs(marker: Marker | undefined, on: boolean, anchor = true): Record<string, string> {
-  if (!on || marker === 'text') return {};
+  if (!on || marker === 'text' || marker === 'check') return {};
   const attrs: Record<string, string> = { 'data-glass': 'glass' };
   if (marker !== 'glass') attrs['data-glass-fill'] = '1';
   if (anchor) attrs['data-glass-anchor'] = '';
@@ -49,10 +50,11 @@ const isOpen = (trigger: Element): boolean => trigger.getAttribute('aria-expande
 /** Has a drop of its own showing, so a pointing drop should not cover it. */
 const holdsDrop = (el: Element): boolean => el.hasAttribute('data-glass') && !el.hasAttribute('data-glass-hidden');
 
-/** Puts a menu's card under its trigger, kept inside the window. */
+/** Puts a menu's card under its trigger, kept inside the window. A Select's menu is at least as wide as its bar. */
 export function placeNavCard(trigger: HTMLElement, card: HTMLElement): void {
   const nav = card.offsetParent as HTMLElement | null;
   if (!nav) return;
+  if (nav.classList.contains('lg-select')) card.style.minWidth = `${nav.querySelector<HTMLElement>('.lg-nav-glass')?.offsetWidth ?? 0}px`;
   const n = nav.getBoundingClientRect();
   const t = trigger.getBoundingClientRect();
   const width = card.offsetWidth;
@@ -90,7 +92,8 @@ export function setNavMenu(trigger: HTMLElement, open: boolean): void {
 export function navBar(root: HTMLElement): () => void {
   const row = root.querySelector<HTMLElement>('.lg-nav-row');
   if (!row) return () => {};
-  const barThumb = row.querySelector<HTMLElement>(':scope > .lg-nav-thumb');
+  // A Select's bar is one control: it lights up as a whole (in CSS), so no drop points inside it.
+  const barThumb = root.classList.contains('lg-select') ? null : row.querySelector<HTMLElement>(':scope > .lg-nav-thumb');
   const triggers = [...row.querySelectorAll<HTMLElement>('.lg-nav-trigger')];
 
   /** A pointing drop goes to a link without a drop of its own; otherwise it melts away. */
