@@ -24,7 +24,7 @@ const backdropCss = `:root{${Object.entries(BACKDROPS)
   .join(';')}}`;
 const path = Astro.url.pathname;
 // The pages with the docs sidebar (every page but the overview, which is the home page).
-const docs = path.startsWith(`${base}components/`) || [`${base}start/`, `${base}guidelines/`, `${base}theming/`, `${base}changelog/`].includes(path);
+const docs = path.startsWith(`${base}components/`) || [`${base}start/`, `${base}guidelines/`, `${base}theming/`, `${base}ai/`, `${base}changelog/`].includes(path);
 const example = (slug: string, label: string) => ({ label, href: `${base}examples/${slug}/`, current: path === `${base}examples/${slug}/` });
 const commands = [
   ...[...guides(base), ...components(base), ...examples(base)].map((p) => ({ label: p.label, hint: p.group, href: p.href, keywords: p.search })),

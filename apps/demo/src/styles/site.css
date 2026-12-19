@@ -804,3 +804,14 @@ body.full .example-head { gap: 10px; padding: 14px clamp(12px, 3vw, 28px) 0; min
 .icon-none { margin: 0; color: var(--lg-ink-soft); }
 /* A name in a description stays on one line (the descriptions name short things: props, events, tokens). */
 .props td:last-child code { white-space: nowrap; }
+
+/* Copy as Markdown: top right of the panel. On a phone the page starts below it. */
+.docs .page { position: relative; }
+.page-copy { position: absolute; top: 22px; right: 24px; z-index: 4; padding: 4px; margin: -4px; border-radius: 999px; --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil); }
+.page-copy .lg-button { text-decoration: none; }
+.page-copy [data-copy-icon] { display: grid; place-items: center; }
+.page-copy [data-copy-icon][hidden] { display: none; }
+@media (max-width: 720px) {
+  .page-copy { top: 12px; right: 12px; }
+  .docs:has(.page-copy) .page-scroll { padding-top: 52px; }
+}

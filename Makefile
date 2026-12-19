@@ -7,7 +7,7 @@ TAG     := v$(VERSION)
 .PHONY: help check pack publish
 
 help:
-	@echo "make check    install, build, test, typecheck and lint the package"
+	@echo "make check    install, build, test, typecheck, write the Markdown docs and lint the package"
 	@echo "make pack     check, then list what npm would publish (nothing is uploaded)"
 	@echo "make publish  publish @ignaciocabeza/liquidglass@$(VERSION) to npm from this machine, then push the tag $(TAG)"
 
@@ -16,6 +16,8 @@ check:
 	pnpm build:lib
 	pnpm test
 	pnpm typecheck
+	pnpm --filter demo build
+	pnpm --filter demo agent-docs
 	npx --yes publint@0.3.25 $(PKG)
 
 pack: check

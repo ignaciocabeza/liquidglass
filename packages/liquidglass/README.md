@@ -340,6 +340,10 @@ Apple keeps glass out of the content layer. `Media`, `Pane`, `Lens`, `Plate`, `T
 put glass in the content on purpose: they come from a video editor, where the timeline and the
 text on the picture are the tools. Use them where your content is the thing being edited.
 
+## Docs for AI agents
+
+The package includes its docs in Markdown. An AI agent working in your project can read `node_modules/@ignaciocabeza/liquidglass/AGENTS.md` (the rules and a list of every page) and the pages in `docs/`. They match the version you installed. The website has the same docs at [`llms.txt`](https://ignaciocabeza.github.io/liquidglass/llms.txt), and every page is also a `.md` file.
+
 ## Browser support
 
 Any browser with WebGL 1 for the glass (all current browsers). Others get the CSS fallback.

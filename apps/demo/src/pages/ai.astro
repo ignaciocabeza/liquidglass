@@ -1,0 +1,42 @@
+---
+import { Code } from 'astro:components';
+import Docs from '../layouts/Docs.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const site = (import.meta.env.SITE ?? '').replace(/\/$/, '');
+const url = (path: string): string => `${site}${base}${path}`;
+const rules = `## liquidglass (@ignaciocabeza/liquidglass)
+
+- Read node_modules/@ignaciocabeza/liquidglass/AGENTS.md before writing UI with it.
+- Put every glass component inside a Surface. Give the Surface a size.
+- Use clear glass only over photos and video. Don't mix it with glass or frost in one place.
+- Fill one primary action, not every button.
+- Use one size per bar: sm (44px) in forms and toolbars, md (56px) for main controls.
+- React: import from @ignaciocabeza/liquidglass/react. Astro: @ignaciocabeza/liquidglass/astro.
+  Plain HTML: data-glass attributes and @ignaciocabeza/liquidglass/auto.`;
+---
+<Docs title="Using with AI agents · liquidglass" description="Where AI agents find the liquidglass docs, and rules to give them.">
+  <article class="guide">
+    <h1>Using with AI agents</h1>
+    <p class="lead">The docs come in Markdown too, for AI agents and chat assistants. They have the same content as these pages.</p>
+
+    <h2>In your project</h2>
+    <p>The package includes its docs. After you install it, an agent working in your project can read them from <code>node_modules</code>. They always match the version you installed.</p>
+    <ul>
+      <li><code>node_modules/@ignaciocabeza/liquidglass/AGENTS.md</code> has the rules for using the library and a list of every page.</li>
+      <li><code>node_modules/@ignaciocabeza/liquidglass/docs/</code> has the guides and one page per component, with its props, events and code for React and Astro.</li>
+    </ul>
+
+    <h2>On the web</h2>
+    <ul>
+      <li><a href={url('llms.txt')}><code>llms.txt</code></a> lists every page with a one-line summary.</li>
+      <li><a href={url('llms-full.txt')}><code>llms-full.txt</code></a> has all the docs in one file.</li>
+      <li>Each page is also a Markdown file: add <code>.md</code> to its address, for example <a href={url('components/button.md')}><code>components/button.md</code></a>.</li>
+      <li>The Copy as Markdown button at the top of a page copies it, ready to paste into a chat.</li>
+    </ul>
+
+    <h2>Rules for your agent</h2>
+    <p>Add these lines to your project's <code>CLAUDE.md</code>, <code>AGENTS.md</code> or Cursor rules, so the agent uses the library the way it is meant to be used.</p>
+    <Code code={rules} lang="md" theme="github-dark-default" />
+  </article>
+</Docs>

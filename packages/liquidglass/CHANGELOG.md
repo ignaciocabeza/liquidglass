@@ -2,6 +2,12 @@
 
 Notable changes to liquidglass. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- The docs ship in the package, in Markdown, for AI agents working in your project: `AGENTS.md` has the rules for using the library and a list of every page, and `docs/` has the guides, one page per component (props, events, React and Astro code) and every icon with what it means. They match the installed version.
+
 ## 0.3.0 - 2026-12-19
 
 ### Added

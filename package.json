@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.10.1",
   "scripts": {
-    "build": "pnpm --filter @ignaciocabeza/liquidglass build && pnpm --filter demo build",
+    "build": "pnpm --filter @ignaciocabeza/liquidglass build && pnpm --filter demo build && pnpm --filter demo agent-docs",
     "build:lib": "pnpm --filter @ignaciocabeza/liquidglass build",
     "dev": "pnpm --filter @ignaciocabeza/liquidglass build && pnpm --filter demo dev",
     "test": "pnpm --filter @ignaciocabeza/liquidglass test",

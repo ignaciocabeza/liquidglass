@@ -23,6 +23,8 @@
   "files": [
     "dist",
     "src/astro",
+    "docs",
+    "AGENTS.md",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"

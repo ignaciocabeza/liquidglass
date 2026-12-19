@@ -241,7 +241,20 @@ export function Playground({ spec, name, props: table, events }: { spec: Spec; n
     return lines(`import { ${used.join(', ')} } from '@ignaciocabeza/liquidglass/${lang}';`, helpers.length ? `import { ${helpers.join(', ')} } from '@ignaciocabeza/liquidglass';` : null);
   }, [code, lang]);
   const full = lang === 'react' ? `${imports}\n\n${code}` : `---\n${imports}\n---\n${code}`;
-  const importLine = `import { ${name.split(' ')[0]} } from '@ignaciocabeza/liquidglass/${lang}';`;
+  // Both frameworks' code, for the page as Markdown (the box shows one at a time).
+  const both = useMemo(() => {
+    const write = (l: 'react' | 'astro'): string => {
+      const c = l === 'react' ? spec.react(props) : spec.astro(props);
+      const used = [...new Set(c.match(/<[A-Z][A-Za-z]+\b/g)?.map((m) => m.slice(1)) ?? [])].filter((n) => COMPONENTS.has(n));
+      const helpers = ['samplePeaks', 'listenLevel'].filter((h) => new RegExp(`\\b${h}\\(`).test(c));
+      const head = lines(`import { ${used.join(', ')} } from '@ignaciocabeza/liquidglass/${l}';`, helpers.length ? `import { ${helpers.join(', ')} } from '@ignaciocabeza/liquidglass';` : null);
+      return l === 'react' ? `${head}\n\n${c}` : `---\n${head}\n---\n${c}`;
+    };
+    return { react: write('react'), astro: write('astro') };
+  }, [props, spec]);
+  // The first import of the code below (the components it uses), not the page's name: a page such as
+  // Theming has no component of that name.
+  const importLine = imports.split('\n')[0] ?? '';
   // The demo's background (plain or a photo) is a setting of the preview, so it sits on the preview's
   // toolbar; everything else is a prop, in the form under it.
   const backdrop = spec.controls.find((c) => c.name === 'background' && c.type === 'enum' && (!c.when || c.when(props)));
@@ -268,7 +281,7 @@ export function Playground({ spec, name, props: table, events }: { spec: Spec; n
         </Surface>
       </div>
 
-      <section className="pg-section" aria-labelledby="playground">
+      <section className="pg-section" aria-labelledby="playground" data-md-skip="">
         <h2 id="playground">Playground</h2>
         <Surface className="pg-card">
           <div className="pg-toolbar">
@@ -320,8 +333,10 @@ export function Playground({ spec, name, props: table, events }: { spec: Spec; n
 
       <section className="pg-section" aria-labelledby="code">
         <h2 id="code">Code</h2>
-        <p className="pg-note-line">It follows the playground above.</p>
-        <div className="pg-code-box">
+        <p className="pg-note-line" data-md-skip="">
+          It follows the playground above.
+        </p>
+        <div className="pg-code-box" data-md-react={both.react} data-md-astro={both.astro}>
           <Surface className="pg-code-head" style={DARK}>
             <Segmented size="xs" tray={false} label="Framework" value={lang} onValueChange={pickLang} options={[{ value: 'react', label: 'React' }, { value: 'astro', label: 'Astro' }]} />
             <ProgressButton

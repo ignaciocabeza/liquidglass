@@ -1,7 +1,7 @@
 ---
 // The docs pages: the site header, a sidebar with every page in named groups,
 // the page in a frosted panel, and an "On this page" rail beside it.
-import { SideNav } from '@ignaciocabeza/liquidglass/astro';
+import { Button, Icon, SideNav, Surface } from '@ignaciocabeza/liquidglass/astro';
 import { DOCS, GROUPS } from '../docs/catalog.ts';
 import { examples, guides } from '../docs/pages.ts';
 import Site from './Site.astro';
@@ -15,8 +15,10 @@ interface Props {
   rail?: boolean;
   /** The sidebar with every page. Default true; the overview goes without, one centred column. */
   sidebar?: boolean;
+  /** A Copy as Markdown button for the page (for pasting it into an AI chat). Default true. */
+  copy?: boolean;
 }
-const { title, description, pager, sidebar = true } = Astro.props;
+const { title, description, pager, sidebar = true, copy = true } = Astro.props;
 const rail = sidebar && Astro.props.rail !== false;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const path = Astro.url.pathname;
@@ -43,6 +45,14 @@ const sections = [
     )}
     <div class="docs-col">
       <main class="page">
+        {copy && (
+          <Surface class="page-copy">
+            <Button size="xs" kind="frost" shape="round" bare data-copy-md aria-label="Copy this page as Markdown" title="Copy this page as Markdown">
+              <span data-copy-icon="copy"><Icon name="copy" size={16} /></span>
+              <span data-copy-icon="done" hidden><Icon name="tick" size={16} /></span>
+            </Button>
+          </Surface>
+        )}
         <div class="page-scroll">
           <slot />
         </div>
@@ -64,5 +74,6 @@ const sections = [
   <script>
     import '../scripts/sidebar.ts';
     import '../scripts/rail.ts';
+    import '../scripts/copy-md.ts';
   </script>
 </Site>

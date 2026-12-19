@@ -15,6 +15,7 @@ export const guides = (base: string): Place[] => [
   { href: `${base}start/`, label: 'Getting started', group: 'Guide', search: 'getting started install react astro html attributes events usage' },
   { href: `${base}guidelines/`, label: 'Guidelines', group: 'Guide', search: 'guidelines apple liquid glass best practices do avoid tint clear regular content controls navigation glass on glass corners concentric rest' },
   { href: `${base}theming/`, label: 'Theming and tokens', group: 'Guide', search: 'theming tones colours colors tokens foundations css variables radius height font' },
+  { href: `${base}ai/`, label: 'Using with AI agents', group: 'Guide', search: 'ai agents llm llms.txt markdown claude cursor chatgpt copilot agents.md rules' },
   { href: `${base}changelog/`, label: 'Changelog', group: 'Guide', search: 'changelog versions releases what is new added' },
 ];
 
