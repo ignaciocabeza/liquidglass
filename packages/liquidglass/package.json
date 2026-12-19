@@ -1,6 +1,6 @@
 {
   "name": "@ignaciocabeza/liquidglass",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A UI library inspired by Apple's Liquid Glass, for React, Astro and plain HTML.",
   "keywords": [
     "liquid glass",
