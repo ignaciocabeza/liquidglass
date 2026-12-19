@@ -17,17 +17,23 @@ interface Props {
    * itself); false turns it off.
    */
   edge?: boolean | 'soft' | 'hard' | 'dim';
+  /**
+   * Whether the area itself takes focus, so keyboard users can Tab to it and scroll it with keys
+   * (default true). Set false when what it holds is links and buttons: Tab reaches them anyway and
+   * scrolls the area to each one.
+   */
+  focusable?: boolean;
   class?: string;
   style?: string;
   id?: string;
 }
-const { ground, tone, material, label, edge = true, class: className, style = '', id } = Astro.props;
+const { ground, tone, material, label, edge = true, focusable = true, class: className, style = '', id } = Astro.props;
 // A flat ground of your colour, and text in the ink that reads on it (not the page's).
 const ink = ground ? inkFor(ground) : null;
 const flat = ground ? `--lg-ground-1:${ground};--lg-ground-2:${ground};--lg-ground-3:${ground};--lg-scroll-ground:${ground};--lg-backdrop:none;${ink ? `--lg-ink:${ink.ink};--lg-ink-soft:${ink.soft};color:${ink.ink};` : ''}` : '';
 ---
 <div id={id} class:list={['lg-scroll', 'lg-surface', className]} data-glass-surface data-tone={tone} data-material={material} data-plain={ground ? '' : undefined} data-edge={edge === false ? 'off' : edge === 'hard' || edge === 'dim' ? edge : undefined} style={`${flat}${style}`}>
-  <div class="lg-scroll-view" tabindex="0" role="region" aria-label={label}><slot /></div>
+  <div class="lg-scroll-view" tabindex={focusable ? 0 : undefined} role="region" aria-label={label}><slot /></div>
   <div class="lg-scroll-bar" aria-hidden="true"><span class="lg-scroll-thumb" data-glass="thread" data-glass-spring="420,34"></span></div>
 </div>
 <script>

@@ -981,10 +981,12 @@ const scrollArea: Spec = {
     { name: 'height', type: 'number', min: 160, max: 300, step: 10, default: 260, unit: 'px' },
     { name: 'radius', label: 'border-radius', type: 'number', min: 0, max: 36, default: 20, unit: 'px' },
     { name: 'edge', type: 'enum', options: ['soft', 'hard', 'dim', 'off'], default: 'soft' },
+    { name: 'focusable', type: 'bool', default: true },
   ],
   render: (p) => (
     <div className="pg-stage pg-plain" style={{ minHeight: 320, display: 'grid', placeItems: 'center' }}>
       <ScrollArea
+        focusable={b(p.focusable)}
         key={`${p.ground}${p.tone}`}
         edge={p.edge === 'off' ? false : (p.edge as 'soft')}
         ground={p.ground === 'tone' ? undefined : s(p.ground)}
@@ -1010,6 +1012,7 @@ const scrollArea: Spec = {
         ['tone', p.ground === 'tone' ? s(p.tone) : undefined],
         ['label', 'Clips'],
         ['edge', p.edge === 'off' ? '{false}' : s(p.edge), 'soft'],
+        ['focusable', b(p.focusable), true],
         ['style', `{{ height: ${p.height}, borderRadius: ${p.radius} }}`],
       ],
       '{clips.map((c) => <ClipRow key={c.id} clip={c} />)}',
@@ -1022,6 +1025,7 @@ const scrollArea: Spec = {
         ['tone', p.ground === 'tone' ? s(p.tone) : undefined],
         ['label', 'Clips'],
         ['edge', p.edge === 'off' ? '{false}' : s(p.edge), 'soft'],
+        ['focusable', b(p.focusable), true],
         ['style', `height:${p.height}px;border-radius:${p.radius}px`],
       ],
       '{clips.map((c) => <li>{c.name}</li>)}',
@@ -1177,9 +1181,21 @@ const take: Spec = {
 
 // ---------- On pictures ----------
 
+/** A Media that rises a few pixels under the pointer, as a card in a grid of them might. The glass bends
+ *  it as it moves, and small type on it shows how sharp it stays while it does. */
+function Lifting({ lift, children }: { lift: boolean; children: (up: boolean) => ReactNode }) {
+  const [up, setUp] = useState(false);
+  return (
+    <div style={{ position: 'relative', display: 'grid', placeItems: 'center' }} onPointerEnter={() => lift && setUp(true)} onPointerLeave={() => setUp(false)}>
+      {children(lift && up)}
+    </div>
+  );
+}
+
 const media: Spec = {
   controls: [
-    { name: 'picture', type: 'enum', options: ['beach', 'hills', 'dusk'], default: 'beach', stage: true },
+    { name: 'picture', type: 'enum', options: ['beach', 'hills', 'dusk', 'notes'], default: 'beach', stage: true },
+    { name: 'lift', label: 'lift on hover', type: 'bool', default: false, stage: true },
     { name: 'width', type: 'number', min: 120, max: 460, step: 10, default: 380, unit: 'px' },
     { name: 'height', type: 'number', min: 80, max: 260, step: 10, default: 214, unit: 'px' },
     { name: 'radius', label: 'border-radius', type: 'number', min: 0, max: 40, default: 22, unit: 'px' },
@@ -1188,18 +1204,22 @@ const media: Spec = {
   ],
   render: (p) => (
     <Surface className="pg-stage" style={{ minHeight: 320, display: 'grid', placeItems: 'center' }}>
-      <div style={{ position: 'relative', display: 'grid', placeItems: 'center' }}>
-        <Media src={img(s(p.picture))} alt="" shadow={b(p.shadow)} style={{ width: n(p.width), height: n(p.height), borderRadius: n(p.radius), objectFit: 'cover' }} />
-        {p.buttons && (
-          <div className="lg-row pg-on-media" style={{ position: 'absolute' }}>
-            {/* Over a picture: clear glass only, never mixed with the regular kind. */}
-            <Button kind="clear" shape="round" aria-label="Play">
-              <Icon name="play" size={20} />
-            </Button>
-            <Button kind="clear">Watch</Button>
-          </div>
+      <Lifting lift={b(p.lift)}>
+        {(up) => (
+          <>
+            <Media src={img(s(p.picture))} alt="" shadow={b(p.shadow)} style={{ width: n(p.width), height: n(p.height), borderRadius: n(p.radius), objectFit: 'cover', translate: up ? '0 -8px' : undefined }} />
+            {p.buttons && (
+              <div className="lg-row pg-on-media" style={{ position: 'absolute' }}>
+                {/* Over a picture: clear glass only, never mixed with the regular kind. */}
+                <Button kind="clear" shape="round" aria-label="Play">
+                  <Icon name="play" size={20} />
+                </Button>
+                <Button kind="clear">Watch</Button>
+              </div>
+            )}
+          </>
         )}
-      </div>
+      </Lifting>
     </Surface>
   ),
   react: (p) => el('Media', [['src', `/${p.picture}.jpg`], ['alt', 'A beach'], ['shadow', b(p.shadow), true], ['style', `{{ width: ${p.width}, height: ${p.height}, borderRadius: ${p.radius}, objectFit: 'cover' }}`]]),

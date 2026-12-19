@@ -44,9 +44,9 @@ export interface Island {
    */
   glyph?: { canvas: HTMLCanvasElement; version: number; x: number; y: number; w: number; h: number; spread: number };
 }
-/** A live picture (a playing video, a live canvas) that reaches the GPU itself, at full sharpness. */
+/** A picture that reaches the GPU itself, at full sharpness: a playing video, a live canvas, or a still picture while it moves. */
 export interface Media {
-  source: HTMLVideoElement | HTMLCanvasElement;
+  source: HTMLVideoElement | HTMLCanvasElement | HTMLImageElement;
   /** Where the picture is drawn, x, y, w, h in CSS pixels (bigger than its outline when it covers). */
   rect: readonly [number, number, number, number];
   /** Its outline, x, y, w, h in CSS pixels, and how round its corners are. */
@@ -210,7 +210,7 @@ export class Renderer {
   /** Each surface's layer with its live pictures laid over it (see Frame.media), and what it last held. */
   private readonly combined = new Map<object, { texture: WebGLTexture; buffer: WebGLFramebuffer; w: number; h: number; key: string }>();
   /** Each live picture's own texture, and the size it was last sent at. */
-  private sources = new WeakMap<HTMLVideoElement | HTMLCanvasElement, { texture: WebGLTexture; w: number; h: number }>();
+  private sources = new WeakMap<HTMLVideoElement | HTMLCanvasElement | HTMLImageElement, { texture: WebGLTexture; w: number; h: number }>();
   /** Live pictures the browser refused (cross-origin without CORS), so the warning shows once each. */
   private refused = new WeakSet<object>();
   /** The size each surface's layer texture was last uploaded at, so a part of it can be replaced. */
@@ -497,13 +497,32 @@ export class Renderer {
     return c.texture;
   }
 
+  /**
+   * Whether a picture can go to the GPU: it is sent now if it isn't there yet, so one the browser refuses
+   * (cross-origin without CORS) is known before it is left off the layer.
+   */
+  takes(source: Media['source']): boolean {
+    if (this.lost || this.refused.has(source)) return false;
+    if (this.sources.has(source)) return true;
+    this.send({ source, rect: [0, 0, 0, 0], clip: [0, 0, 0, 0], radius: 0, alpha: 1, fresh: true });
+    return this.sources.has(source);
+  }
+
+  /** Frees the texture of a picture that no longer goes to the GPU (a still picture that came to rest). */
+  forget(source: Media['source']): void {
+    const s = this.sources.get(source);
+    if (!s) return;
+    if (!this.lost) this.gl.deleteTexture(s.texture);
+    this.sources.delete(source);
+  }
+
   /** Sends a live picture's new frame to its texture. True when it sent one. */
   private send(m: Media): boolean {
     const { gl } = this;
     const el = m.source;
-    const [w, h] = el instanceof HTMLVideoElement ? [el.videoWidth, el.videoHeight] : [el.width, el.height];
-    // A video that has no frame yet (still loading) has nothing to send.
-    if (!w || !h || (el instanceof HTMLVideoElement && el.readyState < 2)) return false;
+    const [w, h] = el instanceof HTMLVideoElement ? [el.videoWidth, el.videoHeight] : el instanceof HTMLImageElement ? [el.naturalWidth, el.naturalHeight] : [el.width, el.height];
+    // A video that has no frame yet (still loading) has nothing to send, nor a picture still loading.
+    if (!w || !h || (el instanceof HTMLVideoElement && el.readyState < 2) || (el instanceof HTMLImageElement && !el.complete)) return false;
     let s = this.sources.get(el);
     if (s && !m.fresh && s.w === w && s.h === h) return false;
     if (this.refused.has(el)) return false;
@@ -520,11 +539,11 @@ export class Renderer {
       s.w = w;
       s.h = h;
     } catch (err) {
-      // A cross-origin video without CORS: WebGL refuses it. The glass is drawn without it.
+      // A cross-origin video or picture without CORS: WebGL refuses it. The glass is drawn without it.
       this.refused.add(el);
       this.sources.delete(el);
       gl.deleteTexture(s.texture);
-      console.warn('[liquidglass] a live picture could not be sent to the GPU (cross-origin video without CORS?)', err);
+      console.warn('[liquidglass] a picture could not be sent to the GPU (cross-origin without CORS?)', err);
       return false;
     }
     return true;

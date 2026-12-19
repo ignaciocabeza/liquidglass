@@ -21,11 +21,17 @@ export interface ScrollAreaProps extends HTMLAttributes<HTMLDivElement> {
    * itself); false turns it off.
    */
   edge?: boolean | 'soft' | 'hard' | 'dim';
+  /**
+   * Whether the area itself takes focus, so keyboard users can Tab to it and scroll it with keys
+   * (default true). Set false when what it holds is links and buttons: Tab reaches them anyway and
+   * scrolls the area to each one.
+   */
+  focusable?: boolean;
   children?: ReactNode;
 }
 /** Content that scrolls natively, with a slim glass scrollbar that grows a little when pointed at or dragged. */
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea(
-  { ground, tone, material, label, edge = true, className, style, children, ...rest },
+  { ground, tone, material, label, edge = true, focusable = true, className, style, children, ...rest },
   ref,
 ) {
   const root = useRef<HTMLDivElement>(null);
@@ -39,7 +45,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     : {};
   return (
     <Surface ref={root as never} tone={tone} material={material} className={['lg-scroll', className].filter(Boolean).join(' ')} data-plain={ground ? '' : undefined} data-edge={edge === false ? 'off' : edge === 'hard' || edge === 'dim' ? edge : undefined} style={{ ...flat, ...style }}>
-      <div className="lg-scroll-view" tabIndex={0} role="region" aria-label={label} {...rest}>
+      <div className="lg-scroll-view" tabIndex={focusable ? 0 : undefined} role="region" aria-label={label} {...rest}>
         {children}
       </div>
       <div className="lg-scroll-bar" aria-hidden="true">

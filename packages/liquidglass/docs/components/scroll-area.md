@@ -46,6 +46,7 @@ import { ScrollArea } from '@ignaciocabeza/liquidglass/astro';
 | `ground` | `string` | A flat background colour for the content, usually your page’s. Only the scrollbar then shows as glass. |
 | `tone` | `'sky' \| 'dusk' \| 'mint' \| 'night'` | A ready-made set of background colours for the glass, instead of `ground`. |
 | `label` | `string` | The scrolling region’s accessible name. |
+| `focusable` | `boolean` default `true` | Whether the area itself is in the tab order, so keyboard users can reach it and scroll it with the arrow keys. Set it to `false` when the content is mostly links and buttons: Tab reaches each of them and scrolls it into view, so the extra stop isn’t needed. A click or tap never shows the area’s focus ring. |
 | `--lg-thread` | `CSS` default `#93aabd` | The colour of the scrollbar thumb. |
 | `--lg-bar-room / --lg-thumb / --lg-thumb-hover` | `CSS` default `21px / 5px / 9px` | The width of the scrollbar’s gutter, and the width of the thumb at rest and when you point at it or drag it. The thumb sits in the middle of the gutter. |
 

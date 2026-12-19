@@ -53,7 +53,7 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav({ 
   }, [compact]);
   return (
     <nav ref={root} className={['lg-sidenav', className].filter(Boolean).join(' ')} aria-label={label} data-marker={marker} {...rest}>
-      <ScrollArea ground={ground} tone={tone} material={material} label={label} edge={edge}>
+      <ScrollArea ground={ground} tone={tone} material={material} label={label} edge={edge} focusable={false}>
         <div className="lg-sidenav-list" data-glass-group="glass" data-glass-merge="12">
           <span className="lg-sidenav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true" />
           {sections.map((s, i) => (

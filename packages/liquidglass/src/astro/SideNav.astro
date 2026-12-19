@@ -44,7 +44,7 @@ const { sections, label, ground, tone, material, marker = 'fill', edge = true, c
 const drop = (on?: boolean) => markerAttrs(marker, Boolean(on), false);
 ---
 <nav id={id} class:list={['lg-sidenav', className]} aria-label={label} data-marker={marker} data-compact={compact ? '' : undefined}>
-  <ScrollArea ground={ground} tone={tone} material={material} label={label} edge={edge}>
+  <ScrollArea ground={ground} tone={tone} material={material} label={label} edge={edge} focusable={false}>
     <div class="lg-sidenav-list" data-glass-group="glass" data-glass-merge="12">
       <span class="lg-sidenav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true"></span>
       {sections.map((s) => (

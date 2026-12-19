@@ -1987,6 +1987,9 @@
   .lg-surface :focus-visible {
     outline-width: 3px;
   }
+  .lg-scroll.lg-scroll:has(> .lg-scroll-view:focus-visible:not([data-pointer-focus])) {
+    --lg-scroll-ring: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2234,9 +2237,26 @@
 .lg-scroll-view::-webkit-scrollbar {
   display: none;
 }
+/* The view's focus ring is drawn by the area, inside its edge and following its corners, so the area's
+   clipping never cuts it into a thin line. A view focused by a click or a tap shows none. */
 .lg-scroll-view:focus-visible {
-  outline: 2.5px solid var(--lg-ink);
-  outline-offset: -2.5px;
+  outline: none;
+}
+.lg-scroll:has(> .lg-scroll-view:focus-visible:not([data-pointer-focus])) {
+  --lg-scroll-ring: 2px;
+  outline: var(--lg-scroll-ring) solid var(--lg-accent);
+  outline-offset: calc(0px - var(--lg-scroll-ring));
+}
+/* The soft edges lie over the ring: they step inside it while it shows. */
+.lg-scroll:has(> .lg-scroll-view:focus-visible:not([data-pointer-focus]))::before,
+.lg-scroll:has(> .lg-scroll-view:focus-visible:not([data-pointer-focus]))::after {
+  left: var(--lg-scroll-ring);
+}
+.lg-scroll:has(> .lg-scroll-view:focus-visible:not([data-pointer-focus]))::before {
+  top: var(--lg-scroll-ring);
+}
+.lg-scroll:has(> .lg-scroll-view:focus-visible:not([data-pointer-focus]))::after {
+  bottom: var(--lg-scroll-ring);
 }
 .lg-scroll-bar {
   position: absolute;

@@ -330,6 +330,7 @@ export const DOCS: Doc[] = [
       { name: 'ground', type: 'string', description: 'A flat background colour for the content, usually your page’s. Only the scrollbar then shows as glass.' },
       { name: 'tone', type: "'sky' | 'dusk' | 'mint' | 'night'", description: 'A ready-made set of background colours for the glass, instead of `ground`.' },
       { name: 'label', type: 'string', description: 'The scrolling region’s accessible name.' },
+      { name: 'focusable', type: 'boolean', default: 'true', description: 'Whether the area itself is in the tab order, so keyboard users can reach it and scroll it with the arrow keys. Set it to `false` when the content is mostly links and buttons: Tab reaches each of them and scrolls it into view, so the extra stop isn’t needed. A click or tap never shows the area’s focus ring.' },
       { name: '--lg-thread', type: 'CSS', default: '#93aabd', description: 'The colour of the scrollbar thumb.' },
       { name: '--lg-bar-room / --lg-thumb / --lg-thumb-hover', type: 'CSS', default: '21px / 5px / 9px', description: 'The width of the scrollbar’s gutter, and the width of the thumb at rest and when you point at it or drag it. The thumb sits in the middle of the gutter.' },
     ],

@@ -2,6 +2,18 @@
 
 Notable changes to liquidglass. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- `focusable` on `ScrollArea` (default `true`): `false` leaves the area out of the tab order, for areas of links and buttons, which Tab reaches anyway. `SideNav` sets it.
+
+### Fixed
+
+- A picture under the glass (`Media`, `data-glass-paint`) stays sharp while it moves (a hover lift, a dragged pane). It went soft for as long as it moved: it now reaches the GPU on its own and is only moved there. When moving pictures cover much of the surface, the ground under them is still drawn at a lower resolution while they move.
+- `ScrollArea` draws its focus ring inside its edge, following its corners, in the accent colour. The area cut the ring down to a thin dark line, which looked like a dark border around a page that scrolls inside one. A click or a tap shows no ring, even when keys then scroll the area.
+- A `Thread` that swells into a pill casts a shadow again, like a button of its size, growing in as it swells. A thin thread and the scrollbar thumb still cast none.
+
 ## 0.3.1 - 2026-12-19
 
 ### Changed

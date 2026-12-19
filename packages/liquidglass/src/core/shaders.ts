@@ -73,10 +73,12 @@ float d=box(p,b,m.z);vec3 t=tint(c,p)+.08*smoothstep(b.y+4.,b.y-b.w,p.y)+.22*exp
 return mix(q,t,smoothstep(PX,-PX,d+min(1.5,b.w*.2))*smoothstep(-PX,PX,p.y-y));}
 void main(){vec2 p=at();float d=map(p);if(d>${REACH}.)discard;
 vec2 cen;float mag;float lv=level(p,cen,mag);
-// The drop shadow; thread glass (a scrollbar thumb, a timeline thread) casts none: on a line a few pixels
-// wide it reads as a smudge, and Apple's scroll indicators have none.
+// The drop shadow. Thread glass (a scrollbar thumb, a timeline thread) casts none while it is a line a
+// few pixels wide, where a shadow reads as a smudge (Apple's scroll indicators have none); it grows in
+// as the thread swells, full once it is pill-sized, so a grown thread is shadowed like a button.
+float fat=kind>3.5&&kind<4.5?smoothstep(5.,12.,min(b[0].z,b[0].w)):1.;
 float s=smoothstep(15.+10.*THICK,-8.,map(p-vec2(0.,6.+8.*THICK)));float dark=0.;vec3 sh=SHD;
-if(s>.01&&d>-PX&&abs(kind-4.)>.5){dark=(.13+.17*busy(p))*(1.+.6*THICK)*s*s*lv;sh=mix(SHD,world(p)*.55,.35*THICK);}
+if(s>.01&&d>-PX&&fat>.001){dark=(.13+.17*busy(p))*(1.+.6*THICK)*s*s*lv*fat;sh=mix(SHD,world(p)*.55,.35*THICK);}
 // Clear glass over pictures and video dims just around itself, so small controls stay legible.
 float halo=0.;if(kind>1.5&&kind<2.5&&hasLayer>.5&&d>-PX)halo=.26*DIM*texture2D(layer,p/V).a*exp(-max(d,0.)/9.)*lv;
 if(d>PX){float a=dark+halo*(1.-dark);gl_FragColor=vec4(sh*dark,a);return;}

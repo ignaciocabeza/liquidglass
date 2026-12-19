@@ -166,6 +166,8 @@ interface Paint {
   freshFrame?: boolean;
   /** Its frames are being watched. */
   watching?: boolean;
+  /** It is springing or fading in or out this frame. */
+  moving?: boolean;
 }
 interface Group {
   heat: number;
@@ -297,11 +299,15 @@ function radiusOf(el: HTMLElement, w: number, h: number): number {
  * instead of resampling a full photo every time the glass moves.
  */
 const fittings = new WeakMap<HTMLImageElement, { src: string; sizes: Map<number, HTMLCanvasElement> }>();
-function fitted(img: HTMLImageElement, want: number): CanvasImageSource {
+/** Whether a picture is a drawing (SVG), which has no pixels of its own until it is drawn at a size. */
+function isDrawing(img: HTMLImageElement): boolean {
+  return /^data:image\/svg|\.svg([?#]|$)/i.test(img.currentSrc || img.src);
+}
+function fitted(img: HTMLImageElement, want: number, drawn = false): CanvasImageSource {
   const nw = img.naturalWidth;
   const nh = img.naturalHeight;
   const step = 2 ** Math.ceil(Math.log2(Math.max(32, want)));
-  if (step * 1.25 >= nw) return img;
+  if (step * 1.25 >= nw && !drawn) return img;
   const src = img.currentSrc || img.src;
   let fit = fittings.get(img);
   if (!fit || fit.src !== src) {
@@ -1281,7 +1287,8 @@ export class Surface {
       else chase(p.body, to, spring ?? SPRINGS.slow, dt);
       const want = to.w > 0 ? 1 : 0;
       p.level = jump ? want : ease(p.level, want, dt, 12, 12);
-      if (!resting(p.body, to) || p.level !== want) {
+      p.moving = !resting(p.body, to) || p.level !== want;
+      if (p.moving) {
         moving = true;
         paintsMoving = true;
       }
@@ -1337,21 +1344,30 @@ export class Surface {
   private paintLayer(): boolean {
     if (!this.paints.length) {
       this.layer = null;
+      for (const m of this.media) if (!isLive(m.paint.el)) this.renderer.forget(m.source);
       this.media = [];
       return false;
     }
-    // Live video and canvases reach the GPU themselves, sharp, each new frame only (Frame.media): the
-    // layer has just their shadow and backing, and changes only when they move.
+    // Live video and canvases, and still pictures while they move, reach the GPU themselves, sharp
+    // (Frame.media): the layer has just their shadow and backing. A still picture is sent once and then
+    // only moved there, instead of redrawing and sending the layer under it every frame.
+    const was = this.media;
     this.media = this.liveMedia();
     const onGpu = new Set(this.media.map((m) => m.paint));
+    // A still picture that came to rest is drawn on the layer again: its texture is let go.
+    for (const m of was) if (!isLive(m.paint.el) && !this.media.some((n) => n.source === m.source)) this.renderer.forget(m.source);
     for (const p of onGpu) this.repainted.delete(p);
-    // While pictures spring, their layer is drawn and uploaded at 1x (a quarter of
-    // the pixels on a 2x screen): motion hides the softness, and it is drawn sharp
-    // again the moment they come to rest (the scale is part of the key).
+    // While moving pictures cover much of the surface (a slide of big photos), the layer is drawn and
+    // uploaded at 1x (a quarter of the pixels on a 2x screen): motion hides the softness, and it is
+    // drawn sharp again the moment they come to rest (the scale is part of the key). A few small ones
+    // keep it at full scale: only where they are and were is drawn again.
     // Other live pictures (painted on the layer each frame) are drawn at 1x at most too.
     // The glass's own sharpness steps (pace()) don't reach the layer: a picture that holds still is sent once,
     // sharp, however the glass over it is drawn.
-    const scale = this.paintsMoving || this.paints.some((p) => isLive(p.el) && !onGpu.has(p)) ? Math.min(1, this.scale(false)) : this.scale(false);
+    let movingArea = 0;
+    if (this.paintsMoving) for (const p of this.paints) if (p.moving && p.body) movingArea += 4 * p.body.w * p.body.h;
+    const big = movingArea > this.width * this.height * 0.25;
+    const scale = big || this.paints.some((p) => isLive(p.el) && !onGpu.has(p)) ? Math.min(1, this.scale(false)) : this.scale(false);
     let live = false;
     const parts: string[] = [];
     const boxes: ([number, number, number, number] | null)[] = [];
@@ -1420,17 +1436,24 @@ export class Surface {
     return live;
   }
 
-  /** The live video and canvases that reach the GPU themselves this frame, where they are drawn. */
+  /**
+   * The pictures that reach the GPU themselves this frame, where they are drawn: live video and
+   * canvases, and still pictures while they move, unless a picture painted after one overlaps it (on the
+   * GPU it would be laid over that one).
+   */
   private liveMedia(): (Media & { paint: Paint })[] {
     const list: (Media & { paint: Paint })[] = [];
-    for (const p of this.paints) {
+    this.paints.forEach((p, i) => {
       const el = p.el;
-      if (p.tray || !isLive(el) || !(el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement)) continue;
-      const fresh = this.sendsNow(p) || this.repainted.has(p);
-      p.freshFrame = false;
+      if (p.tray) return;
+      const live = isLive(el);
+      if (live ? !(el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement) : !(p.moving && (el instanceof HTMLImageElement || el instanceof HTMLCanvasElement))) return;
+      const fresh = live ? this.sendsNow(p) || this.repainted.has(p) : this.repainted.has(p);
+      if (live) p.freshFrame = false;
       const b = p.body;
       const source = this.sourceOf(el);
-      if (!b || !source || b.w <= 0.5 || b.h <= 0.5 || p.level < 0.01) continue;
+      if (!b || !source || b.w <= 0.5 || b.h <= 0.5 || p.level < 0.01) return;
+      if (!live && this.overlapped(i)) return;
       const w = b.w * 2;
       const h = b.h * 2;
       const [iw, ih] = source.size;
@@ -1441,17 +1464,35 @@ export class Surface {
         dw = iw * k;
         dh = ih * k;
       }
+      // A big photo goes at about the size it shows, as on the layer (fitted), not at its full size.
+      // A drawing (SVG) is drawn at that size too: sent as it is, it would arrive at its own, often smaller.
+      const image = el instanceof HTMLImageElement ? fitted(el, dw * this.scale(false), isDrawing(el)) : el;
+      if (!(image instanceof HTMLImageElement || image instanceof HTMLCanvasElement || image instanceof HTMLVideoElement)) return;
+      if (!live && !this.renderer.takes(image)) return;
       list.push({
         paint: p,
-        source: el,
+        source: image,
         rect: [b.x - dw / 2, b.y - dh / 2, dw, dh],
         clip: [b.x - b.w, b.y - b.h, w, h],
         radius: Math.min(p.radius, b.w, b.h),
         alpha: p.alpha * p.level,
         fresh,
       });
-    }
+    });
     return list;
+  }
+
+  /** Whether a picture painted after paint i overlaps it. */
+  private overlapped(i: number): boolean {
+    const a = this.paints[i]?.body;
+    if (!a) return false;
+    for (let j = i + 1; j < this.paints.length; j++) {
+      const p = this.paints[j];
+      const b = p?.body;
+      if (!p || !b || p.level < 0.01 || b.w <= 0.5 || b.h <= 0.5) continue;
+      if (Math.abs(a.x - b.x) < a.w + b.w && Math.abs(a.y - b.y) < a.h + b.h) return true;
+    }
+    return false;
   }
 
   /** Whether a live picture has something new to send this frame (see paintLayer). */

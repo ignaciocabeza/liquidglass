@@ -5,7 +5,7 @@
 //
 // Markup (the Astro and React components write it):
 //   <div class="lg-scroll lg-surface" data-glass-surface>
-//     <div class="lg-scroll-view" tabindex="0">…content…</div>
+//     <div class="lg-scroll-view" tabindex="0">…content…</div>   (no tabindex: left out of the tab order)
 //     <div class="lg-scroll-bar" aria-hidden="true"><span class="lg-scroll-thumb" data-glass="thread"></span></div>
 //   </div>
 //
@@ -84,6 +84,19 @@ export function scrollArea(root: HTMLElement): () => void {
     const room = bar.clientHeight - thumb.offsetHeight;
     view.scrollTop = held.top0 + ((e.clientY - held.y0) * (total - shown)) / Math.max(1, room);
   };
+  // A view focused by a click or a tap shows no focus ring, even when keys then scroll it (browsers
+  // count a key press as keyboard use); one reached with Tab does. The last input before the focus decides.
+  let pointer = false;
+  const pressed = (): void => {
+    pointer = true;
+  };
+  const typed = (): void => {
+    pointer = false;
+  };
+  const focused = (): void => {
+    view.toggleAttribute('data-pointer-focus', pointer);
+  };
+  const blurred = (): void => view.removeAttribute('data-pointer-focus');
   const up = (): void => {
     held = null;
     root.removeAttribute('data-dragging');
@@ -91,6 +104,10 @@ export function scrollArea(root: HTMLElement): () => void {
   };
 
   view.addEventListener('scroll', later, { passive: true });
+  document.addEventListener('pointerdown', pressed, true);
+  document.addEventListener('keydown', typed, true);
+  view.addEventListener('focus', focused);
+  view.addEventListener('blur', blurred);
   bar.addEventListener('pointerdown', down);
   bar.addEventListener('pointermove', move);
   bar.addEventListener('pointerup', up);
@@ -108,6 +125,10 @@ export function scrollArea(root: HTMLElement): () => void {
   return () => {
     cancelAnimationFrame(frame);
     view.removeEventListener('scroll', later);
+    document.removeEventListener('pointerdown', pressed, true);
+    document.removeEventListener('keydown', typed, true);
+    view.removeEventListener('focus', focused);
+    view.removeEventListener('blur', blurred);
     bar.removeEventListener('pointerdown', down);
     bar.removeEventListener('pointermove', move);
     bar.removeEventListener('pointerup', up);
