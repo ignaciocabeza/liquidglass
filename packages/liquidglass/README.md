@@ -204,7 +204,7 @@ Every component is made of these, and you can use them on your own elements insi
 | `data-glass-solo` | Never merges with the other drops of its group. |
 | `data-glass-dim="0..1"` | On a group or drop of clear glass: how much it dims bright pictures under it (default 1). `0` for a frame around content, as on `Pane`. |
 | `data-glass-key="name"` | A new element with the same key takes over the drop of one that left, so the glass flows from the old place to the new one (a row of buttons that changes with context) instead of melting and growing again. |
-| `data-glass-paint` (+ `data-glass-shadow="none"`, `data-glass-live`) | Painted on the background under the glass: images, video, canvases, coloured boxes. A playing video, or a canvas marked live, is sent to the GPU itself, at full sharpness, only when it shows a new frame. |
+| `data-glass-paint` (+ `data-glass-shadow="none"`, `data-glass-live`) | Painted on the background under the glass: images, video, canvases, coloured boxes. A playing video, or a canvas marked live, is sent to the GPU itself, at full sharpness, only when it shows a new frame. A still picture is too while it moves, so it stays sharp. |
 | `data-glass-tray` | A light background panel. |
 
 An element with a drop moves with its drop, so the glass sets its inline `translate`,
