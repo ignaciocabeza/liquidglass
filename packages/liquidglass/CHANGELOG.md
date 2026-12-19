@@ -2,6 +2,13 @@
 
 Notable changes to liquidglass. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.3.3 - 2026-12-19
+
+### Fixed
+
+- The glass keeps its full resolution while a picture under it moves on a page that keeps up (a hover lift on a light page). It dropped to half resolution a few frames into the motion and stayed there until everything stopped, so the picture still looked soft: it took normal frames for slow ones. It still steps down where frames really run long.
+- Frost (`data-glass="frost"`, `Popover`, `Toolbar`) blurs what is under it. Over fine, sharp detail, such as a page of small text, it showed two or three shifted copies of it, and its shadow traced the text in more copies: it averaged a few points of the sharp picture instead of blurring it. Over soft pictures it looks as before.
+
 ## 0.3.2 - 2026-12-19
 
 ### Added

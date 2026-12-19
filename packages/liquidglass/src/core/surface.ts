@@ -242,9 +242,12 @@ function rested(s: Surface): void {
 }
 let frameId = 0;
 let last = 0;
+/** When the frame being drawn began (the requestAnimationFrame time, on the screen's beat); see pace(). */
+let frameAt = 0;
 function tick(now: number): void {
   const ms = Math.min(32, Math.max(1, now - last));
   last = now;
+  frameAt = now;
   try {
     for (const s of [...awake]) {
       // One broken surface must not stop the rest: it rests, the others keep moving.
@@ -395,6 +398,8 @@ export class Surface {
   private qualityCap = 1;
   private slowFrames = 0;
   private fastFrames = 0;
+  /** Frames drawn since the glass started moving (see pace()). */
+  private motionFrames = 0;
   private lastFrameAt = 0;
   private readonly resize: ResizeObserver;
 
@@ -1647,12 +1652,15 @@ export class Surface {
 
   /** Watches frame times while the glass moves, and trades sharpness for a steady 60fps when needed. */
   private pace(moving: boolean): boolean {
-    const now = performance.now();
+    // Timed from the start of each frame, not from when its drawing ended: a frame that draws a lot (a
+    // picture sent to the GPU) followed by one that draws little would otherwise look shorter than the
+    // screen's interval, and every normal frame after it too long.
+    const now = frameAt || performance.now();
     const gap = now - this.lastFrameAt;
     this.lastFrameAt = now;
     if (!moving) {
       // At rest: one more frame at full sharpness.
-      this.slowFrames = this.fastFrames = 0;
+      this.slowFrames = this.fastFrames = this.motionFrames = 0;
       this.qualityCap = 1;
       if (this.quality < 1) {
         this.quality = 1;
@@ -1661,9 +1669,12 @@ export class Surface {
       return false;
     }
     if (gap > 100) return false;
+    // The first frames of a motion carry one-off work (a picture fitted and sent to the GPU): they don't count.
+    if (++this.motionFrames <= 6) return false;
     // The screen's frame interval, from the quickest frames seen (16.7ms at 60Hz, 8.3ms at 120Hz): a frame
-    // a fifth longer than that has missed it (Safari's run at ~20ms, under a fixed 22ms bar).
-    this.period = gap < this.period ? Math.max(6, gap) : this.period + (gap - this.period) * 0.002;
+    // a fifth longer than that has missed it (Safari's run at ~20ms, under a fixed 22ms bar). A quicker
+    // frame only pulls it part of the way, so one odd short gap doesn't make every later frame look slow.
+    this.period = Math.max(6, this.period + (gap - this.period) * (gap < this.period ? 0.1 : 0.002));
     if (gap > this.period * 1.2) {
       this.fastFrames = 0;
       if (++this.slowFrames >= 4 && this.quality > 0.5) {
@@ -1673,7 +1684,9 @@ export class Surface {
         this.slowFrames = 0;
       }
     } else {
-      this.slowFrames = Math.max(0, this.slowFrames - 1);
+      // Frames that miss the screen's beat come mixed with ones that keep it (33, 17, 33ms): a frame on
+      // time takes back only part of a slow one, so a steady run of misses still adds up.
+      this.slowFrames = Math.max(0, this.slowFrames - 0.25);
       if (this.quality < this.qualityCap && ++this.fastFrames >= 90) {
         this.quality = Math.min(this.qualityCap, this.quality + 0.25);
         this.fastFrames = 0;

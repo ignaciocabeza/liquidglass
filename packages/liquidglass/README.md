@@ -279,9 +279,12 @@ The look was designed with **M PLUS Rounded 1c** (SIL Open Font License). Load i
 `Surface` puts a canvas behind its children. Each frame, it measures every `[data-glass]`
 element, moves its drop (a rounded box) towards it with a spring, and draws the drops with a fragment shader:
 a smooth minimum joins drops that come close, and each kind of glass offsets, blurs or magnifies
-the background behind it (the gradient plus anything marked `data-glass-paint`). All surfaces
+the background behind it (the gradient plus anything marked `data-glass-paint`). Frost reads a blurred
+copy of that background (about 10px), so small text under a frosted panel shows as a soft blur. All surfaces
 on a page share one offscreen WebGL context and copy their pixels into their own canvas, so a page
-can hold dozens of them. A surface stops drawing when nothing moves and when it is off screen.
+can hold dozens of them. A surface stops drawing when nothing moves and when it is off screen. If frames
+run long during an animation, the glass is drawn at a lower resolution until the motion stops; on a page
+that keeps up, it stays at full resolution.
 
 ## Accessibility
 
@@ -302,7 +305,7 @@ and the HIG [Materials](https://developer.apple.com/design/human-interface-guide
   `Popover`, `Select`, `CommandMenu` and the buttons belong there.
 - Shapes morph and merge (`Group`); menus and dialogs grow out of their button and shrink back into it.
 - `--lg-milk: auto` (the default) makes glass lighter over a light background and darker over a dark one, like
-  Apple's regular glass. `frost` is the regular variant for text-heavy pieces; `clear` is for controls over
+  Apple's regular glass. `frost` is the regular variant for text-heavy pieces, and for panels over text or busy pictures; `clear` is for controls over
   photos and video, and dims itself over bright parts (Apple suggests 35%).
 - A slider's knob and a switch's knob are solid at rest and turn into glass while you use them.
 - Filled glass is tinted, not painted: the accent becomes a tone that follows the brightness behind it,

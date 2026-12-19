@@ -1,7 +1,7 @@
 // One WebGL context for the whole page. Browsers allow only a handful of live
 // WebGL contexts, so every glass surface draws through this one, offscreen,
 // and copies the result into its own 2D canvas.
-import { COPY, GLASS, GROUND, KINDS, type Kind, MEDIA, MOST, REACH, VERTEX } from './shaders.ts';
+import { BLUR, COPY, GLASS, GROUND, KINDS, type Kind, MEDIA, MOST, REACH, SHRINK, SOFT_STEP, VERTEX } from './shaders.ts';
 import { blurInto } from './blur.ts';
 
 /** A box by its centre and half sizes, in CSS pixels. Half sizes at or below 0 mean "not there". */
@@ -115,6 +115,12 @@ export interface Frame {
 /** The light's resting direction: from the top left, as on Apple's glass. */
 export const LIGHT: readonly [number, number] = [-0.552, -0.834];
 
+/** A texture and the framebuffer that draws into it. */
+interface Target {
+  texture: WebGLTexture;
+  buffer: WebGLFramebuffer;
+}
+
 interface Program {
   program: WebGLProgram;
   at: Uniforms;
@@ -163,6 +169,12 @@ const NAMES = [
   'CLIP',
   'CR',
   'ALPHA',
+  // Frost's blurred world (SHRINK, BLUR, and GLASS reading it).
+  'DIR',
+  'SIGMA',
+  'soft',
+  'hasSoft',
+  'SOFT',
 ] as const;
 type Uniforms = Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
 
@@ -206,9 +218,13 @@ export class Renderer {
   private glass!: Program;
   private copy!: Program;
   private media!: Program;
+  private shrink!: Program;
+  private blur!: Program;
   private readonly layers = new Map<object, WebGLTexture>();
   /** Each surface's layer with its live pictures laid over it (see Frame.media), and what it last held. */
   private readonly combined = new Map<object, { texture: WebGLTexture; buffer: WebGLFramebuffer; w: number; h: number; key: string }>();
+  /** Each surface's world blurred for frost, drawn small (see soften()): two textures, the blur goes back and forth. */
+  private readonly softs = new Map<object, { a: Target; b: Target; w: number; h: number }>();
   /** Each live picture's own texture, and the size it was last sent at. */
   private sources = new WeakMap<HTMLVideoElement | HTMLCanvasElement | HTMLImageElement, { texture: WebGLTexture; w: number; h: number }>();
   /** Live pictures the browser refused (cross-origin without CORS), so the warning shows once each. */
@@ -271,6 +287,7 @@ export class Renderer {
       this.layers.clear();
       this.layerSizes.clear();
       this.combined.clear();
+      this.softs.clear();
       this.sources = new WeakMap();
       this.glyphs = new WeakMap();
       for (const b of this.backdrops.values()) b.texture = null;
@@ -369,6 +386,8 @@ export class Renderer {
     this.glass = this.build(GLASS);
     this.copy = this.build(COPY);
     this.media = this.build(MEDIA);
+    this.shrink = this.build(SHRINK);
+    this.blur = this.build(BLUR);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -421,6 +440,89 @@ export class Renderer {
       this.gl.deleteFramebuffer(c.buffer);
     }
     this.combined.delete(owner);
+    const f = this.softs.get(owner);
+    if (f && !this.lost) for (const t of [f.a, f.b]) this.dropTarget(t);
+    this.softs.delete(owner);
+  }
+
+  /** A texture to draw into, w x h, or null where the GPU refuses one. */
+  private target(w: number, h: number): Target | null {
+    const { gl } = this;
+    const texture = this.texture();
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const buffer = gl.createFramebuffer();
+    if (!buffer) {
+      gl.deleteTexture(texture);
+      return null;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (ok) return { texture, buffer };
+    this.dropTarget({ texture, buffer });
+    return null;
+  }
+
+  private dropTarget(t: Target): void {
+    this.gl.deleteTexture(t.texture);
+    this.gl.deleteFramebuffer(t.buffer);
+  }
+
+  /**
+   * Frost's view of the world: the ground, the backdrop and every picture, drawn small (one texel for
+   * SOFT_STEP CSS pixels, each averaging its square) and blurred, on texture unit 3. Frost reads this instead
+   * of the sharp world, so fine detail under it (a page of text) can't show through as shifted copies.
+   * Leaves the default framebuffer bound and unit 0 active. Null where the GPU won't draw into a texture.
+   */
+  private soften(owner: object, frame: Frame): { w: number; h: number } | null {
+    const { gl } = this;
+    const w = Math.max(1, Math.ceil(frame.width / SOFT_STEP));
+    const h = Math.max(1, Math.ceil(frame.height / SOFT_STEP));
+    let f = this.softs.get(owner);
+    if (!f || f.w !== w || f.h !== h) {
+      if (f) for (const t of [f.a, f.b]) this.dropTarget(t);
+      this.softs.delete(owner);
+      gl.activeTexture(gl.TEXTURE3);
+      const a = this.target(w, h);
+      const b = a && this.target(w, h);
+      gl.activeTexture(gl.TEXTURE0);
+      if (!a || !b) {
+        if (a) this.dropTarget(a);
+        return null;
+      }
+      f = { a, b, w, h };
+      this.softs.set(owner, f);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.viewport(0, 0, w, h);
+    // The world, small: it reads the ground (unit 0) and the backdrop (unit 1) as the glass does.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f.a.buffer);
+    this.world(this.shrink, frame);
+    gl.uniform1f(this.shrink.at.S, 1 / SOFT_STEP);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Blurred across, then down: about 10 CSS pixels of deviation.
+    // biome-ignore lint/correctness/useHookAtTopLevel: a WebGL call, not a React hook
+    gl.useProgram(this.blur.program);
+    const { at } = this.blur;
+    gl.uniform1i(at.src, 3);
+    gl.uniform2f(at.CS, w, h);
+    gl.uniform1f(at.SIGMA, 10 / SOFT_STEP);
+    gl.activeTexture(gl.TEXTURE3);
+    for (const [from, to, dir] of [
+      [f.a, f.b, [1 / w, 0]],
+      [f.b, f.a, [0, 1 / h]],
+    ] as const) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, to.buffer);
+      gl.bindTexture(gl.TEXTURE_2D, from.texture);
+      gl.uniform2f(at.DIR, dir[0], dir[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, f.a.texture);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { w: w * SOFT_STEP, h: h * SOFT_STEP };
   }
 
   /**
@@ -634,6 +736,10 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, ground);
     }
 
+    // Frost reads the world blurred: made first, whole, whenever a frame has frost in it.
+    const soft = frame.islands.some((i) => i.kind === 'frost') ? this.soften(owner, frame) : null;
+    gl.viewport(0, 0, W, H);
+
     gl.disable(gl.BLEND);
     this.clip = clip;
     if (this.clip) {
@@ -648,6 +754,9 @@ export class Renderer {
     const { at } = this.glass;
     const { theme } = frame;
     gl.uniform1f(at.clock, frame.clock);
+    gl.uniform1i(at.soft, 3);
+    gl.uniform1f(at.hasSoft, soft ? 1 : 0);
+    if (soft) gl.uniform2f(at.SOFT, soft.w, soft.h);
     gl.uniform3fv(at.ACC, theme.accent);
     gl.uniform3fv(at.DNG, theme.danger);
     gl.uniform3fv(at.THR, theme.thread);

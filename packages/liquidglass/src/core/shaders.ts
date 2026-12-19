@@ -32,6 +32,23 @@ vec2 at(){return vec2(gl_FragCoord.x,V.y*S-gl_FragCoord.y)/S;}
 
 export const GROUND = `${WORLD}void main(){gl_FragColor=vec4(world(at()),1.);}`;
 
+/**
+ * Frost reads the world blurred. This draws it small, one texel for every SOFT_STEP CSS pixels (S is
+ * 1/SOFT_STEP here), each texel the average of 4x4 points over its square, so fine detail (a page of
+ * small text) is averaged, not picked up here and there; BLUR then softens it.
+ */
+export const SOFT_STEP = 4;
+export const SHRINK = `${WORLD}void main(){vec2 p=at();vec3 c=vec3(0.);
+for(int i=0;i<4;i++)for(int j=0;j<4;j++)c+=world(p+(vec2(float(i),float(j))-1.5)*${SOFT_STEP}.*.25);
+gl_FragColor=vec4(c/16.,1.);}`;
+
+/** One pass of a Gaussian blur (deviation SIGMA texels) along DIR (one texel, in texture units). */
+export const BLUR = `precision mediump float;
+uniform sampler2D src; uniform vec2 CS; uniform vec2 DIR; uniform float SIGMA;
+void main(){vec2 u=gl_FragCoord.xy/CS;vec3 c=vec3(0.);float t=0.;
+for(int i=-6;i<=6;i++){float x=float(i);float w=exp(-x*x/(2.*SIGMA*SIGMA));c+=texture2D(src,u+DIR*x).rgb*w;t+=w;}
+gl_FragColor=vec4(c/t,1.);}`;
+
 export const GLASS = `${WORLD}
 uniform vec4 b[${MOST}]; uniform vec4 m[${MOST}]; uniform float n,k,kind,clock; uniform vec3 flood;
 uniform vec3 ACC; uniform vec3 DNG; uniform vec3 THR; uniform vec3 SHD; uniform float MILK; uniform float SOLID; uniform vec3 SOLIDC; uniform float CONTRAST; uniform vec3 EDGE;
@@ -48,6 +65,9 @@ uniform float DIM;
 // Text made of glass: its letters, drawn soft (blurred) into GLYPH over GBOX (x, y, width, height in
 // CSS pixels); the edge is where the blur is half, GSPREAD how far the blur reaches.
 uniform sampler2D glyph; uniform vec4 GBOX; uniform float GSPREAD;
+// The world blurred, for frost (see SHRINK and BLUR): SOFT is the CSS size the texture covers, from the
+// bottom left. Without it (hasSoft 0) frost averages a few points of the sharp world instead.
+uniform sampler2D soft; uniform float hasSoft; uniform vec2 SOFT;
 float lum(vec3 c){return dot(c,vec3(.3,.55,.15));}
 // A drop's m.w holds 2 when it is pale, plus how far it has materialized (0 to 1);
 // m.y holds 2 when it magnifies, plus how far it has turned danger red.
@@ -56,8 +76,13 @@ float red(float y){return y-2.*step(1.5,y);}
 // How materialized the glass is here: the level of the nearest drop. Glass appears and leaves by
 // bending light more or less, not by fading. Also: whether that drop magnifies, and its centre.
 float level(vec2 p,out vec2 cen,out float mag){float best=1e9,lv=1.;cen=b[0].xy;mag=0.;for(int i=0;i<${MOST};i++){if(float(i)>=n)break;float di=box(p,b[i],m[i].z);if(di<best){best=di;lv=m[i].w-2.*pale(m[i].w);cen=b[i].xy;mag=step(1.5,m[i].y);}}return lv;}
+#define BUSYGAIN 5.
+vec3 frosted(vec2 p){return texture2D(soft,vec2(p.x,V.y-p.y)/SOFT).rgb;}
 // How busy the ground is around p (pictures, video): the shadow grows there and stays light on plain ground.
-float busy(vec2 p){float a=lum(world(p+vec2(-9.,0.))),c=lum(world(p+vec2(9.,0.))),e=lum(world(p+vec2(0.,-9.))),f=lum(world(p+vec2(0.,9.)));float u=(a+c+e+f)*.25;return clamp((abs(a-u)+abs(c-u)+abs(e-u)+abs(f-u))*2.5,0.,1.);}
+// Frost reads it from the blurred world: points of the sharp one trace fine detail (text) in the shadow as copies.
+float busy(vec2 p){bool f0=hasSoft>.5&&kind>2.5&&kind<3.5;vec2 r=vec2(9.,0.);
+float a=lum(f0?frosted(p-r):world(p-r)),c=lum(f0?frosted(p+r):world(p+r)),e=lum(f0?frosted(p-r.yx):world(p-r.yx)),f=lum(f0?frosted(p+r.yx):world(p+r.yx));
+float u=(a+c+e+f)*.25;return clamp((abs(a-u)+abs(c-u)+abs(e-u)+abs(f-u))*(f0?BUSYGAIN:2.5),0.,1.);}
 // Tinted glass: the colour becomes a tone that follows the brightness behind it, with a little of the
 // content's own colour coming through, like coloured glass, instead of a flat fill.
 vec3 tint(vec3 c,vec2 p){vec3 w=world(p);float L=lum(w);return clamp(c*(.74+.5*L)+(w-vec3(L))*.16,0.,1.);}
@@ -92,8 +117,8 @@ float mk=milk(q);
 // Over bright pictures and video (not plain bright ground) clear glass dims itself, as Apple suggests.
 float media=hasLayer>.5?texture2D(layer,(p+o)/V).a:0.;q*=1.-.35*DIM*media*smoothstep(.62,.92,dot(q,vec3(.3,.55,.15)));
 q=mix(q,vec3(1.),(.07+.30*l*smoothstep(-.5,1.,a)+.16*l*smoothstep(.1,-1.,a))*mk)+rim*(.16+.84*pow(abs(a),2.5));q=mix(q,SOLIDC,SOLID*.82);}
-else if(kind>2.5&&kind<3.5){q=vec3(0.);for(int i=0;i<8;i++){float t=float(i)*.785;q+=world(p-(g*l*20.+vec2(cos(t),sin(t))*(i-(i/2)*2==0?13.:6.))*lv);}
-q*=.125;q=mix(strong(q,1.25),vec3(1.),(.64+.16*l*smoothstep(-.1,1.,g.y))*milk(q))+rim*.6;q=mix(q,SOLIDC,SOLID*.82);
+else if(kind>2.5&&kind<3.5){if(hasSoft>.5)q=frosted(p-g*l*20.*lv);else{q=vec3(0.);for(int i=0;i<8;i++){float t=float(i)*.785;q+=world(p-(g*l*20.+vec2(cos(t),sin(t))*(i-(i/2)*2==0?13.:6.))*lv);}
+q*=.125;}q=mix(strong(q,1.25),vec3(1.),(.64+.16*l*smoothstep(-.1,1.,g.y))*milk(q))+rim*.6;q=mix(q,SOLIDC,SOLID*.82);
 for(int i=0;i<${MOST};i++){if(float(i)>=n)break;q=pour(q,p,b[i],m[i]);}}
 else{vec2 o=-g*l*38.*lv*(1.+.35*THICK)*(kind>4.5?.3:1.);
 // A magnifying drop (a slider's or switch's knob in use) enlarges what is under its middle.
