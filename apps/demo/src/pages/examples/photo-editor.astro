@@ -33,7 +33,7 @@ const fonts = [
   <Surface class="pe app" tone="mint" aria-label="Photo editor">
     <header class="pe-top">
       <div class="pe-right">
-        <Popover label="Share" align="end">
+        <Popover label="Share" align="end" size="sm">
           <Icon name="share" size={20} slot="trigger" />
           <MenuItem id="copy">Copy a link</MenuItem>
           <MenuItem>Send to phone</MenuItem>
@@ -62,7 +62,7 @@ const fonts = [
         <Toggle shape="round" aria-label="Lens" id="lens-on"><Icon name="zoom" /></Toggle>
         <Toggle shape="round" aria-label="Sticker" id="sticker-on" pressed><Icon name="text" /></Toggle>
       </Group>
-      <Toolbar label="Sticker style">
+      <Toolbar label="Sticker style" size="md">
         <Tool wide menuTrigger aria-label="Font"><span id="font-name">Rounded</span><Icon name="down" size={16} /></Tool>
         <Tool toggle aria-label="Italic" id="italic"><i style="font-family:Lora,serif;font-size:19px">I</i></Tool>
         <Fragment slot="menu">

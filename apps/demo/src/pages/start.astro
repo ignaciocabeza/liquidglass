@@ -9,7 +9,7 @@ import Docs from '../layouts/Docs.astro';
   <h1>Getting started</h1>
   <h2>Install</h2>
   <div class="code-switch" data-pick="lg-docs-pm">
-    <Surface class="code-tabs"><Segmented tray={false} label="Package manager" value="npm" options={[{ value: 'npm', label: 'npm' }, { value: 'pnpm', label: 'pnpm' }, { value: 'yarn', label: 'yarn' }, { value: 'bun', label: 'bun' }]} /></Surface>
+    <Surface class="code-tabs"><Segmented size="sm" tray={false} label="Package manager" value="npm" options={[{ value: 'npm', label: 'npm' }, { value: 'pnpm', label: 'pnpm' }, { value: 'yarn', label: 'yarn' }, { value: 'bun', label: 'bun' }]} /></Surface>
     <div data-for="npm"><Code code="npm install @ignaciocabeza/liquidglass" lang="bash" theme="github-dark-default" /></div>
     <div data-for="pnpm" hidden><Code code="pnpm add @ignaciocabeza/liquidglass" lang="bash" theme="github-dark-default" /></div>
     <div data-for="yarn" hidden><Code code="yarn add @ignaciocabeza/liquidglass" lang="bash" theme="github-dark-default" /></div>
@@ -18,7 +18,7 @@ import Docs from '../layouts/Docs.astro';
 
   <h2>Usage</h2>
   <div class="code-switch" data-pick="lg-docs-framework">
-    <Surface class="code-tabs"><Segmented tray={false} label="Framework" value="react" options={[{ value: 'react', label: 'React' }, { value: 'astro', label: 'Astro' }, { value: 'html', label: 'Plain HTML' }]} /></Surface>
+    <Surface class="code-tabs"><Segmented size="sm" tray={false} label="Framework" value="react" options={[{ value: 'react', label: 'React' }, { value: 'astro', label: 'Astro' }, { value: 'html', label: 'Plain HTML' }]} /></Surface>
     <div data-for="react"><Code code={`import '@ignaciocabeza/liquidglass/styles.css';
 import { Surface, Button, Toggle, Icon } from '@ignaciocabeza/liquidglass/react';
 
@@ -33,7 +33,7 @@ export function Player() {
     </Surface>
   );
 }`} lang="tsx" theme="github-dark-default" /></div>
-    <p data-for="astro" hidden>Plain HTML and one small script, loaded by <code>Surface</code>. No UI framework needed.</p>
+    <p data-for="astro" hidden>The Astro components render plain HTML, and <code>Surface</code> loads one small script. You don't need a UI framework.</p>
     <div data-for="astro" hidden><Code code={`---
 import { Surface, Button, Toggle, Icon } from '@ignaciocabeza/liquidglass/astro';
 ---
@@ -45,7 +45,7 @@ import { Surface, Button, Toggle, Icon } from '@ignaciocabeza/liquidglass/astro'
 <script>
   document.addEventListener('lg-change', (e) => console.log(e.detail));
 </script>`} lang="astro" theme="github-dark-default" /></div>
-    <p data-for="html" hidden>The glass follows data attributes, so Vue, Svelte or server-rendered pages work too.</p>
+    <p data-for="html" hidden>Use the CSS classes and data attributes directly. This also works with Vue, Svelte or server-rendered pages.</p>
     <div data-for="html" hidden><Code code={`<link rel="stylesheet" href="/node_modules/@ignaciocabeza/liquidglass/dist/liquidglass.css">
 <div class="lg-surface" data-glass-surface style="padding:24px">
   <button class="lg-button" data-glass>Edit clip</button>
@@ -56,7 +56,7 @@ import { Surface, Button, Toggle, Icon } from '@ignaciocabeza/liquidglass/astro'
   </div>
 
   <h2>Data attributes</h2>
-  <p>Every component is built from these attributes. You can use them on your own elements.</p>
+  <p>Every component is built from these attributes. You can also use them on your own elements.</p>
   <Code code={`data-glass="glass|frost|clear|lens|thread"  a drop under this element
 data-glass-group (data-glass-merge="10")   drops inside merge when close
 data-glass-anchor                         hidden drops shrink into this one
@@ -68,12 +68,12 @@ data-glass-live                           a canvas you draw on: sent to the GPU 
 data-glass-key="name"                     a new element takes over the drop of one with the same key
 data-glass-dim="0"                        clear glass that doesn't dim the picture (a frame)
 --lg-ground-1/2/3, --lg-accent, …         the theme`} lang="ini" theme="github-dark-default" />
-  <p>A group draws up to 16 drops; past that it warns in the console and leaves the rest out.</p>
+  <p>A group draws up to 16 glass shapes. If it has more, it logs a warning in the console and leaves the rest out.</p>
 
   <h2 id="script">From a script</h2>
-  <p>Every surface has a <code>Surface</code> behind it: <code>Surface.of(element)</code> finds it, <code>Surface.mount(element)</code> makes one.</p>
+  <p>Each surface element has a <code>Surface</code> object. <code>Surface.of(element)</code> returns it, and <code>Surface.mount(element)</code> creates one.</p>
   <h3>Glass your app draws itself</h3>
-  <p>An app drawn on a canvas (a chart, a game, a map, a timeline) can hand the surface shapes, with no element under each one. Shapes in the same <code>group</code> run together like one liquid; a group element (<code>data-glass-group</code>) makes them part of its glass.</p>
+  <p>An app that draws on a canvas, such as a chart, a game, a map or a timeline, can give the surface glass shapes without an element for each one. Shapes with the same <code>group</code> name merge into one piece of glass. Set <code>group</code> to an element with <code>data-glass-group</code> to make a shape part of that element's glass.</p>
   <Code code={`import { Surface } from '@ignaciocabeza/liquidglass';
 
 const surface = Surface.of(document.querySelector('.lg-surface'));
@@ -84,9 +84,9 @@ const stop = surface.draw(() => [
 ]);
 surface.wake(); // after changing what it returns (every frame while it moves)
 stop();         // removes it`} lang="js" theme="github-dark-default" />
-  <p>Coordinates are CSS pixels from the surface's top left corner. A shape also takes <code>radius</code>, <code>kind</code>, <code>merge</code>, <code>fill</code>, <code>red</code>, <code>pale</code>, <code>level</code> and <code>magnify</code>.</p>
-  <h3>Glass that flows from one control to the next</h3>
-  <p>When a row of buttons changes with context, give the buttons that stand for the same place the same <code>data-glass-key</code>. The new button takes over the old one's drop, and the glass flows to its new place instead of melting away and growing again.</p>
+  <p>Positions are in CSS pixels from the surface's top left corner. A shape also takes <code>radius</code>, <code>kind</code>, <code>merge</code>, <code>fill</code>, <code>red</code>, <code>pale</code>, <code>level</code> and <code>magnify</code>.</p>
+  <h3>Moving glass from one control to the next</h3>
+  <p>When a row of buttons changes with context, give a new button the same <code>data-glass-key</code> as the button it replaces. The new button takes over the old button's glass. The glass then moves to its new place, instead of disappearing and appearing again.</p>
   <Code code={`<div data-glass-group>
   <button data-glass data-glass-key="first">Edit clip</button>
 </div>
@@ -94,19 +94,19 @@ stop();         // removes it`} lang="js" theme="github-dark-default" />
 <div data-glass-group>
   <button data-glass data-glass-key="first">Volume</button>
 </div>`} lang="html" theme="github-dark-default" />
-  <h3>Waiting for the glass to rest</h3>
-  <p><code>await surface.settled()</code> resolves once every drop has stopped moving, even while a video plays under them. The surface also fires <code>lg-rest</code> each time it comes to rest. Use it before a screenshot.</p>
+  <h3>Waiting for the glass to stop moving</h3>
+  <p><code>await surface.settled()</code> resolves once all the glass has stopped moving, even while a video plays under it. The surface also fires <code>lg-rest</code> each time the glass stops. Use them before you take a screenshot.</p>
   <Code code={`await surface.settled();
 await page.screenshot(); // in a browser test`} lang="js" theme="github-dark-default" />
-  <h3>Painting again</h3>
-  <p>After drawing on a canvas marked <code>data-glass-paint</code>, call <code>surface.repaint(canvas)</code>. A playing video, or a canvas marked <code>data-glass-live</code>, is sent to the GPU by itself, at full sharpness, whenever it shows a new frame.</p>
+  <h3>Updating a canvas</h3>
+  <p>After you draw on a canvas marked <code>data-glass-paint</code>, call <code>surface.repaint(canvas)</code> so the glass shows the change. A playing video, or a canvas marked <code>data-glass-live</code>, updates by itself on every new frame, at full sharpness.</p>
 
   <h2>Font</h2>
-  <p>The look was designed with M PLUS Rounded 1c (SIL Open Font License). Load it yourself, for example from Fontsource, or set <code>--lg-font</code> to your own.</p>
+  <p>The components were designed with the M PLUS Rounded 1c font, which is free under the SIL Open Font License. The library does not load it. Load it yourself, for example from Fontsource, or set <code>--lg-font</code> to your own font.</p>
   <h2>WebGL fallback</h2>
-  <p>Where WebGL is missing, and before scripts run, every component shows a plain frosted look. With reduced motion, springs become instant moves.</p>
+  <p>Without WebGL, and before the scripts run, every component shows a plain frosted look. When the user prefers reduced motion, changes happen at once instead of animating.</p>
   <h2>Photo credits</h2>
-  <p>The photos in these docs are from <a href={UNSPLASH}>Unsplash</a>, free under the Unsplash License.</p>
+  <p>The photos in these docs are from <a href={UNSPLASH}>Unsplash</a>, and are free to use under the Unsplash License.</p>
   <ul class="credits">
     {PHOTOS.map((p) => <li><a href={p.page}>{p.title}</a> by <a href={p.profile}>{p.author}</a></li>)}
   </ul>

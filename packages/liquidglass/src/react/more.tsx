@@ -14,7 +14,7 @@ import {
 import { closeDialog, openDialog, wireDialog } from '../core/dialog.ts';
 import { type PaneBounds, pane, selectPane } from '../core/pane.ts';
 import { Timeline as TimelineEngine, type TimelineClip } from '../core/timeline.ts';
-import { cx, Icon, useIsoLayoutEffect } from './surface.tsx';
+import { cx, Icon, type Size, useIsoLayoutEffect } from './surface.tsx';
 
 // ---------- timeline ----------
 
@@ -211,15 +211,17 @@ export function Plate({ tone = 'blue', className, children, ...rest }: PlateProp
 
 export interface PlainButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: 'accent';
+  /** Its height: xs 36px, sm 44px (default), md 56px, lg 64px. */
+  size?: Size;
   children?: ReactNode;
 }
 /** A plain button for windows and forms, away from the glass. */
 export const PlainButton = forwardRef<HTMLButtonElement, PlainButtonProps>(function PlainButton(
-  { tone, className, children, type, ...rest },
+  { tone, size, className, children, type, ...rest },
   ref,
 ) {
   return (
-    <button ref={ref} type={type ?? 'button'} className={cx('lg-btn', className)} data-tone={tone} {...rest}>
+    <button ref={ref} type={type ?? 'button'} className={cx('lg-btn', className)} data-tone={tone} data-size={size && size !== 'sm' ? size : undefined} {...rest}>
       {children}
     </button>
   );

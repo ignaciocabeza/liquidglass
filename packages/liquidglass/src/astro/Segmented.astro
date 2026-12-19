@@ -15,12 +15,14 @@ interface Props {
   tray?: boolean;
   /** The glass of the drop that marks the choice: glass (default), clear or frost. */
   kind?: 'glass' | 'clear' | 'frost';
+  /** Its whole height: xs 36px, sm 44px, md 56px (default), lg 64px. */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   label?: string;
   class?: string;
 }
-const { options, value = options[0]?.value, tray = true, kind = 'glass', label, class: className } = Astro.props;
+const { options, value = options[0]?.value, tray = true, kind = 'glass', size, label, class: className } = Astro.props;
 ---
-<div class:list={['lg-segmented', className]} role="radiogroup" aria-label={label} data-lg="segmented">
+<div class:list={['lg-segmented', className]} role="radiogroup" aria-label={label} data-size={size && size !== 'md' ? size : undefined} data-lg="segmented">
   {tray && <span class="lg-tray" data-glass-tray />}
   <span class="lg-thumb" data-glass={kind === 'glass' ? '' : kind} data-glass-fill="off" />
   {options.map((o) => (

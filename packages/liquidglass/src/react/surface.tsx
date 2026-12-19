@@ -14,18 +14,27 @@ import {
   version,
 } from 'react';
 import { ICONS, type IconDef, type IconName } from '../core/icons.ts';
+import type { Material } from '../core/material.ts';
 import { Surface as SurfaceEngine, type SurfaceOptions } from '../core/surface.ts';
 
 /** useLayoutEffect in the browser, nothing on the server. */
 export const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export type Tone = 'sky' | 'dusk' | 'mint' | 'night';
+export type { Material };
+/** One scale for every control's height: xs 36px, sm 44px, md 56px, lg 64px. */
+export type Size = 'xs' | 'sm' | 'md' | 'lg';
 
 export interface SurfaceProps extends HTMLAttributes<HTMLElement> {
   /** The element to render; default div. */
   as?: ElementType;
   /** A ready-made ground. Or set --lg-ground-1/2/3 and --lg-accent in `style`. */
   tone?: Tone;
+  /**
+   * A panel material: the page backdrop (--lg-backdrop) blurred and veiled in the page colour
+   * (--lg-page). thin (12px, 35%), regular (28px, 60%) or thick (40px, 86%).
+   */
+  material?: Material;
   options?: SurfaceOptions;
   children?: ReactNode;
 }
@@ -39,7 +48,7 @@ export const useSurface = (): { current: SurfaceEngine | null } => useContext(Su
  * drop of liquid glass under it. Give it a size: the glass fills it.
  */
 export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
-  { as: Tag = 'div', tone, options, className, children, ...rest },
+  { as: Tag = 'div', tone, material, options, className, children, ...rest },
   ref,
 ) {
   const host = useRef<HTMLElement | null>(null);
@@ -62,6 +71,7 @@ export const Surface = forwardRef<HTMLElement, SurfaceProps>(function Surface(
         className={cx('lg-surface', className)}
         data-glass-surface="manual"
         data-tone={tone}
+        data-material={material}
         {...rest}
       >
         {children}

@@ -308,10 +308,10 @@ export default function VideoEditor() {
           <Icon name="undo" size={20} />
         </Button>
         <div className="ve-top-right">
-          <Segmented label="Video shape" value={ratio} onValueChange={(v) => setRatio(v as Ratio)} tray={false}
+          <Segmented size="sm" label="Video shape" value={ratio} onValueChange={(v) => setRatio(v as Ratio)} tray={false}
             options={[{ value: '16:9', label: '16:9', thumb: [58, 34] }, { value: '1:1', label: '1:1', thumb: [44, 44] }, { value: '9:16', label: '9:16', thumb: [34, 50] }]} className="ve-shape" />
           <ProgressButton progress={progress} onClick={save} size="sm">Save video</ProgressButton>
-          <Popover label="Menu">
+          <Popover label="Menu" size="sm">
             <p className="lg-menu-note">{edit.clips.length} clips, {fmt(length)}</p>
             <MenuItem onClick={() => { setEdit(START); setHistory([]); setTime(0); }}>Start again</MenuItem>
             <MenuItem onClick={() => setHelp(true)}>Help</MenuItem>

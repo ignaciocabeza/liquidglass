@@ -36,8 +36,9 @@ body.lg-root { --lg-page: var(--doc-page); background: var(--doc-page); }
 :root[data-theme="dusk"] body.lg-root { --lg-ground-1: #f6dccb; --lg-ground-2: #e2b9b4; --lg-ground-3: #9d8fbb; --lg-accent: #8a3d6b; --lg-accent-hi: #a2507f; --lg-thread: #a05582; --lg-shadow: #5d3d66; }
 :root[data-theme="mint"] body.lg-root { --lg-ground-1: #e6f5ef; --lg-ground-2: #bfe2d3; --lg-ground-3: #84bea7; --lg-accent: #17725a; --lg-accent-hi: #23876c; --lg-thread: #2b8b70; --lg-shadow: #1d5c4b; }
 :root[data-theme="night"] body.lg-root { --lg-accent-ink: #8cc4f5; --lg-marker-ink: #0e2d52; --lg-glass-fallback: rgb(255 255 255 / 0.1); --lg-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.32), 0 3px 10px rgb(0 0 0 / 0.3); --lg-ground-1: #4a5b84; --lg-ground-2: #2c3a5e; --lg-ground-3: #17213b; --lg-ink: #eef3fb; --lg-ink-soft: #b9c6dc; --lg-scroll-thumb: #b4c3d8; --lg-accent: #3d8fd6; --lg-accent-hi: #56a2e2; --lg-thread: #6aa8e0; --lg-shadow: #050a18; }
-/* The docs' own glass (header, sidebar, tabs, props panel) sits on the page colour. */
-html .lg-nav-glass:not([data-tone]), html .lg-nav-card:not([data-tone]) { --lg-ground-1: var(--doc-glass-1); --lg-ground-2: var(--doc-glass-2); --lg-ground-3: var(--doc-glass-3); }
+/* The docs' own glass (header, sidebar, tabs, props panel) sits on the page colour. Not the components in
+   a preview: they sit on their stage's tone, and take its ink, so they keep its ground too. */
+html .lg-nav-glass:not([data-tone], .pg-frame *), html .lg-nav-card:not([data-tone], .pg-frame *) { --lg-ground-1: var(--doc-glass-1); --lg-ground-2: var(--doc-glass-2); --lg-ground-3: var(--doc-glass-3); }
 
 
 :root { color-scheme: light; }
@@ -178,7 +179,7 @@ body.full { display: flex; flex-direction: column; height: 100dvh; overflow: hid
 .pg-label output { color: var(--lg-ink); font-variant-numeric: tabular-nums; }
 .pg-seg { justify-self: start; max-width: 100%; }
 .pg-select { --lg-nav-h: 42px; justify-self: start; }
-.pg-seg .lg-segment { min-width: 0; height: 38px; padding-inline: 12px; font-size: 14px; }
+.pg-seg .lg-segment { min-width: 0; padding-inline: 12px; }
 .pg-slider { --lg-knob: 34px; justify-self: stretch; }
 .pg-bools { display: flex; flex-wrap: wrap; gap: 8px; }
 .pg-bools .pg-field { display: block; }
@@ -204,7 +205,11 @@ body.full { display: flex; flex-direction: column; height: 100dvh; overflow: hid
 .props th, .props td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--doc-line); }
 .props th { color: var(--lg-ink-soft); font-size: 13px; font-weight: 700; }
 .props tr:last-child td { border-bottom: 0; }
-.props td:first-child code { white-space: nowrap; font-weight: 700; }
+.props td:first-child code { font-weight: 700; }
+/* The name column stays narrow: one name per line, and a long name wraps instead of widening it. */
+.props .props-name { width: 1%; max-width: 240px; }
+.props .props-name code { display: block; width: max-content; max-width: 100%; margin-bottom: 4px; overflow-wrap: anywhere; }
+.props .props-name code:last-child { margin-bottom: 0; }
 .props td:nth-child(2) { min-width: 160px; }
 .events { padding-left: 20px; }
 .doc-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; }
@@ -251,7 +256,7 @@ kbd { padding: 1px 6px; border-radius: 6px; background: var(--doc-hover); font: 
 .guide > .lead { margin-bottom: 8px; }
 .code-switch { display: grid; gap: 12px; min-width: 0; }
 .code-tabs { --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil); justify-self: start; max-width: 100%; padding: 4px; margin: -4px; border-radius: 36px; background: transparent; }
-.code-tabs .lg-segment { min-width: 0; height: 42px; padding-inline: 16px; font-size: 15px; }
+.code-tabs .lg-segment { min-width: 0; padding-inline: 16px; }
 .code-switch > p { margin: 0; color: var(--lg-ink-soft); }
 .code-switch [hidden] { display: none; }
 
@@ -312,8 +317,13 @@ body.full > :not(.site-head) { --lg-backdrop: none; }
 @media (prefers-reduced-transparency: reduce) {
   .docs .page, .side { background: var(--doc-page); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* Desktop: the sidebar is as tall as its list and scrolls away with the page, like the panel beside it
+   (no scroll of its own). */
 @media (min-width: 1000px) {
-  .side { top: 66px; height: calc(100dvh - 80px); }
+  .side { position: relative; top: auto; height: auto; overflow: visible; }
+  .side .lg-scroll-view { overflow: visible; }
+  /* Its list kept a phone's -8px side margins, hidden while the sidebar clipped it; now it fits the column. */
+  .side .side-scroll { margin: 0; }
 }
 @media (min-width: 1000px) {
   .side { padding: 0; }
@@ -327,13 +337,10 @@ body.full .site-head .lg-nav-glass, body.full .site-head .lg-nav-card, body.full
 .credits { margin: 0; padding-left: 20px; color: var(--lg-ink-soft); }
 .credits li { margin: 4px 0; }
 
-/* Desktop: the content panel stays put under the header and scrolls inside, so its rounded corners
-   are never cut by the header's edge. */
+/* Desktop: the page scrolls as a whole (the panel grows with its content); the sidebar and the rail
+   stay in view beside it, under the sticky header. */
 @media (min-width: 1000px) {
-  body:not(.full) { height: 100dvh; overflow: hidden; }
-  .docs { height: calc(100dvh - 60px); box-sizing: border-box; }
-  .docs .page { height: 100%; box-sizing: border-box; }
-  .side { position: relative; top: auto; height: 100%; }
+  .rail { position: sticky; top: 68px; }
 }
 
 .guide h3 { margin: 24px 0 8px; }
@@ -342,28 +349,7 @@ body.full .site-head .lg-nav-glass, body.full .site-head .lg-nav-card, body.full
 /* The panel is the frosted card; its content scrolls in .page-scroll and fades out at the top and bottom
    edges (Apple's scroll edge effect) instead of being cut. */
 .docs .page { padding: 0; overflow: hidden; }
-.docs .page-scroll { box-sizing: border-box; padding: clamp(24px, 4vw, 44px) clamp(16px, 3vw, 40px) 96px; }
-@media (min-width: 1000px) {
-  .docs .page-scroll {
-    height: 100%; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 24px;
-    -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
-    mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
-  }
-  /* Content melts as it reaches the edge: a strip that blurs what scrolls under it, strongest at the edge. */
-  .docs .page { position: relative; }
-  .docs .page::before, .docs .page::after {
-    content: ""; position: absolute; left: 0; right: 0; z-index: 2; height: 64px; pointer-events: none;
-    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  }
-  .docs .page::before {
-    top: 0; border-top-left-radius: 28px;
-    -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent); mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent);
-  }
-  .docs .page::after {
-    bottom: 0; border-bottom-left-radius: 28px;
-    -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.55) 55%, #000); mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.55) 55%, #000);
-  }
-}
+.docs .page-scroll { box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 44px; }
 /* Its scrollbar: thin, no track (nothing square against the rounded corners), in the sidebar thumb's colour. */
 .docs .page-scroll { scrollbar-width: thin; scrollbar-color: var(--lg-scroll-thumb, #65798a) transparent; }
 .docs .page-scroll::-webkit-scrollbar { width: 8px; }
@@ -487,8 +473,6 @@ pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 
 /* Preview width: full, a tablet or a phone, or drag the corner. */
 .pg-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .pg-sizes { display: flex; justify-content: center; }
-.pg-size-seg { --lg-seg-h: 36px; }
-.pg-size-seg .lg-segment { height: 36px; padding-inline: 14px; font-size: 13px; }
 .pg-size-now { color: var(--lg-ink-soft); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pg-frame { display: grid; justify-self: center; width: 100%; max-width: 100%; min-width: 320px; resize: horizontal; overflow: hidden; border-radius: 28px; transition: width 0.3s; }
 .pg-frame > * { min-width: 0; }
@@ -497,35 +481,9 @@ pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 
 .pg-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .docs .pg-reset { justify-self: auto; }
 
-/* A component's name, in glass letters on the page photo above the panel. The strip is a surface that
-   draws the same photo, unblurred, so only the letters show: they bend the photo behind them. */
-.docs-main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; min-width: 0; min-height: 0; }
-.page-title {
-  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 0px; --lg-backdrop-veil: transparent;
-  background: transparent; box-shadow: none; border-radius: 0; padding: 0 8px;
-}
-.page-title h1 { margin: 0; line-height: 1; }
-.page-title .lg-glass-text { font-size: clamp(46px, 6vw, 78px); font-weight: 800; letter-spacing: -0.01em; padding: 2px 0 6px; }
-@media (min-width: 1000px) {
-  .docs-main { height: 100%; }
-  .docs-main .page { height: auto; min-height: 0; }
-}
-.page-title + .page .page-scroll { padding-top: 22px; }
-/* Room for the letters' tails (y, g, p), which the glass draws inside the strip. */
-.page-title .lg-glass-text { padding-bottom: 14px; line-height: 1.05; }
 /* The sidebar's scroll edge dissolves into the sidebar's own veil. */
 .side .lg-scroll { --lg-scroll-edge-tint: var(--doc-veil); }
 
-/* Previous and next, as glass buttons on the photo below the panel (navigation floats; it isn't content).
-   The strip draws the same photo, unblurred, so only the buttons show. */
-.docs-main:has(.page-pager) { grid-template-rows: auto minmax(0, 1fr) auto; }
-.page-pager {
-  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 0px; --lg-backdrop-veil: transparent;
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  background: transparent; box-shadow: none; border-radius: 0; padding: 6px 4px 2px;
-}
-.page-pager .lg-button { text-decoration: none; }
-.page-pager .lg-button { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; padding-inline: 18px; }
 
 /* Page transitions (cross-document view transitions, no script): one quick cross-fade of the page.
    The header and sidebar look the same on both pages, so they stay still; only what changes fades.
@@ -539,14 +497,8 @@ pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 
   @view-transition { navigation: none; }
 }
 
-/* Room for the glass buttons' shadows (the strip's surface draws only inside its own box), and the
-   panel's scroll-edge strips run its full width so no seam shows at the right edge. */
-.page-pager { padding: 8px 6px 22px; margin-bottom: -16px; }
 .docs .page::before { border-top-right-radius: 28px; }
 .docs .page::after { border-bottom-right-radius: 28px; }
-/* The panel sits above the title and pager strips, so its shadow falls over them instead of being cut. */
-.docs-main .page { position: relative; z-index: 1; }
-.page-title, .page-pager { position: relative; z-index: 0; }
 
 /* Firefox redraws a large backdrop-filter whenever anything on the page moves (about 20fps while the
    pointer moves, in our tests; Chrome and Safari keep 60). There, the two frosted panels show a blurred
@@ -572,3 +524,283 @@ pre.astro-code { margin: 0; padding: 16px 18px; border-radius: 16px; font-size: 
     backdrop-filter: none;
   }
 }
+
+/* =====================================================================================
+   Docs layout: one set of columns for the header and the body (sidebar · content · "On
+   this page"), so every edge lines up from the top of the window to the bottom.
+   ===================================================================================== */
+:root { --side-w: 270px; --rail-w: 200px; --col-gap: 24px; --doc-edge-x: 20px; }
+
+@media (min-width: 1000px) {
+  /* The header uses the body's columns: the brand over the sidebar, search at the panel's left
+     edge, the site nav at its right edge, the theme over the rail. */
+  body:has(.docs) .site-head {
+    display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); column-gap: var(--col-gap);
+    align-items: center; min-height: 60px; padding: 8px var(--doc-edge-x);
+  }
+  body:has(.docs) .site-head .brand { padding-left: 14px; }
+  body:has(.docs) .site-search { grid-column: 2; grid-row: 1; justify-self: start; width: min(360px, 100%); flex: none; }
+  body:has(.docs) .site-tools { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; }
+  .docs { gap: var(--col-gap); padding: 8px var(--doc-edge-x) 20px; }
+}
+@media (min-width: 1280px) {
+  body:has(.docs.has-rail) .site-head { grid-template-columns: var(--side-w) minmax(0, 1fr) var(--rail-w); }
+  body:has(.docs.has-rail) .site-tools { display: contents; }
+  body:has(.docs.has-rail) .site-nav { grid-column: 2; grid-row: 1; justify-self: end; }
+  body:has(.docs.has-rail) .site-theme { grid-column: 3; grid-row: 1; justify-self: end; }
+  .docs.has-rail { grid-template-columns: var(--side-w) minmax(0, 1fr) var(--rail-w); }
+}
+
+/* The sidebar's group names: small capitals, so they read as labels and not as pages. */
+.side .lg-sidenav-title { margin: 14px 0 4px; padding: 0 14px; color: var(--lg-ink-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.side .lg-sidenav-section:first-child .lg-sidenav-title { margin-top: 4px; }
+
+/* "On this page": a small frosted card on the photo, the same material as the sidebar. */
+.rail { display: none; }
+@media (min-width: 1280px) {
+  .rail { display: grid; align-self: start; }
+  .rail:has(li) {
+    gap: 8px; padding: 30px 8px 14px;
+    border-radius: 24px; background: var(--doc-veil); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px);
+    box-shadow: 0 10px 40px rgb(10 30 60 / 0.12);
+  }
+}
+.rail-title { margin: 0; padding: 0 12px; color: var(--lg-ink-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.rail-list { margin: 0; padding: 0; list-style: none; }
+.rail-list a { display: block; padding: 6px 12px; border-radius: 12px; color: var(--lg-ink); font-size: 14px; line-height: 1.35; text-decoration: none; }
+.rail-list a:hover { background: var(--doc-card-glass); }
+.rail-list a[aria-current] { background: var(--doc-card-glass); color: var(--lg-accent-ink, var(--lg-accent)); font-weight: 700; }
+
+/* The panel and, under it, previous and next: two frosted cards on the photo, the panel's width. */
+.docs-col { display: grid; align-content: start; gap: 24px; min-width: 0; }
+.doc-pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.docs .doc-pager a {
+  padding: 18px 22px; border-radius: 22px; font-size: 18px;
+  background: var(--doc-veil); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); box-shadow: 0 10px 40px rgb(10 30 60 / 0.12);
+}
+.docs .doc-pager a:hover { box-shadow: 0 12px 44px rgb(10 30 60 / 0.2); }
+
+/* ---------- a component page: what it is, then the playground, code, props and events ---------- */
+.doc-head { display: grid; gap: 12px; }
+.crumbs { margin: 0; color: var(--lg-ink-soft); font-size: 14px; }
+.crumbs a { text-decoration: none; }
+.doc-head h1 { margin: 0; }
+.lede { margin: 0; max-width: 68ch; color: var(--lg-ink-soft); font-size: 18px; line-height: 1.6; }
+
+.pg { gap: 44px; margin-top: 18px; }
+.pg-section { display: grid; gap: 16px; min-width: 0; }
+.pg-section > h2 { margin: 0; font-size: 24px; scroll-margin-top: 24px; }
+.pg-note-line { margin: -8px 0 0; color: var(--lg-ink-soft); font-size: 15px; }
+
+/* The import line, with Copy beside it. */
+.pg-import { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pg-import > code { padding: 10px 14px; border-radius: 14px; background: var(--doc-chip); font-size: 13px; white-space: nowrap; overflow-x: auto; max-width: 100%; }
+.pg-import-copy { padding: 4px; margin: -4px; border-radius: 999px; --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil); }
+
+/* The playground card: a toolbar, the preview, and the props as a form under it. One surface
+   draws the card's frost, so the glass on the toolbar and in the form sits on the same material. */
+.docs .pg-card {
+  display: grid; gap: 10px; padding: 10px; border-radius: 26px;
+  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-card-veil);
+  background: var(--doc-card-veil); box-shadow: var(--doc-shadow);
+}
+.pg-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pg-toolbar-end { display: flex; align-items: center; gap: 8px; }
+.docs .pg-preview { display: grid; }
+.docs .pg-frame { border-radius: 18px; }
+.docs .pg-stage { border-radius: 18px; box-shadow: none; }
+
+/* The form: two columns of fields, each name over its control, all controls the same 44px. */
+.docs .pg-controls {
+  display: grid; gap: 18px; padding: 12px 14px 14px; border-radius: 0; background: none; box-shadow: none;
+  -webkit-mask-image: none; mask-image: none;
+}
+.docs .pg-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 28px; align-items: start; }
+@media (min-width: 720px) { .docs .pg-group { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.docs .pg-group-stage { margin-top: 0; padding-top: 16px; border-top: 1px solid var(--doc-line); }
+.docs .pg-group-title { grid-column: 1 / -1; margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.docs .pg-controls .pg-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: stretch; }
+.docs .pg-controls .pg-label { font-size: 13px; }
+.docs .pg-controls .pg-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.docs .pg-ctl > .pg-seg { flex: 1; }
+.docs .pg-seg .lg-segment { min-width: 0; padding-inline: 10px; }
+.docs .pg-input { height: 44px; border-radius: 22px; padding: 0 16px; }
+
+/* Code: a deep navy box (not black), the framework switch and Copy in its header. */
+.pg-code-box { overflow: hidden; border-radius: 20px; background: #0e1e30; }
+.pg-code-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+.pg-code-box .pg-pre { padding: 18px 20px; border-radius: 0; background: none; }
+pre.astro-code, pre.astro-code[style] { background-color: #0e1e30 !important; border-radius: 20px; }
+
+/* Props: the default sits under the type, so the table has three columns. */
+.props-default { display: block; margin-top: 4px; color: var(--lg-ink-soft); font-size: 12px; }
+.props-default code { font-size: 12px; }
+.props th, .props td { padding: 12px 20px; }
+.props th { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.props td:nth-child(2) { min-width: 220px; }
+
+/* ---------- the overview: words and install beside the demo, then every component by group ---------- */
+.home-hero { display: grid; gap: 28px; align-items: center; }
+@media (min-width: 1200px) { .home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; } }
+.home-intro { display: grid; gap: 20px; justify-items: start; }
+.home-intro h1 { margin: 0; font-size: clamp(36px, 4.6vw, 56px); line-height: 1.03; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.home-intro .lead { margin: 0; }
+.home-install { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 6px 6px 16px; border-radius: 16px; background: #0e1e30; }
+.home-install code { overflow-x: auto; background: none; padding: 0; color: #e6edf3; white-space: nowrap; font-size: 14px; }
+.home-install-copy { padding: 0; border-radius: 999px; }
+.home-ctas { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px; margin: -6px; border-radius: 40px; --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil); }
+.home-ctas .lg-button { text-decoration: none; }
+.docs .home-hero .home-stage { margin: 0; }
+
+.home-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-top: 56px; }
+.home-list-head h2 { margin: 0; }
+.home-list-head p { margin: 0; color: var(--lg-ink-soft); font-size: 15px; }
+.cards-section { display: grid; gap: 12px; margin-top: 32px; }
+.cards-section .cards-group { display: flex; align-items: baseline; gap: 10px; margin: 0; color: var(--lg-ink); font-size: 17px; letter-spacing: 0; text-transform: none; }
+.cards-section .cards-group span { color: var(--lg-ink-soft); font-size: 14px; font-weight: 500; }
+.card-link { padding: 20px; }
+.card-link strong { font-size: 16px; }
+
+/* ---------- phones: one header row (brand, search, theme); the pages are in the sidebar's sheet ---------- */
+@media (max-width: 720px) {
+  body:has(.docs) .site-head { flex-wrap: nowrap; gap: 8px; padding: 8px 12px 8px 16px; }
+  body:has(.docs) .site-nav { display: none; }
+  body:has(.docs) .site-search { order: 0; flex: none; width: auto; margin: 0 0 0 auto; padding: 4px; }
+  body:has(.docs) .site-search-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  body:has(.docs) .site-search-btn span, body:has(.docs) .site-search-key { display: none; }
+  body:has(.docs) .site-theme { order: 1; margin-left: 0; }
+  .docs { gap: 12px; padding: 4px 8px 16px; }
+  .side { padding: 0; background: none; }
+  .docs .page-scroll { padding: 22px 18px 64px; }
+  .doc-pager a { font-size: 16px; padding: 14px 16px; }
+  /* On a phone the preview is already phone-sized: no width presets, and the import line wraps. */
+  .pg-toolbar .pg-toolbar-end .lg-segmented { display: none; }
+  .pg-import > code { white-space: normal; overflow-wrap: anywhere; }
+}
+.docs .pg-card, .pg-toolbar, .pg-section { min-width: 0; }
+
+/* ---------- the header over scrolled content: Apple's soft scroll edge ----------
+   No bar: the brand and the glass controls float, and what scrolls under them blurs and fades into the
+   page colour, strongest at the top edge. A band a little taller than the header does it, so nothing
+   is cut by a line. (The example pages keep their own header.) */
+body:has(.docs) .site-head { background: none; isolation: isolate; }
+body:has(.docs) .site-head::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: calc(100% + 36px); z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--doc-veil), color-mix(in srgb, var(--doc-veil) 40%, transparent) 60%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+}
+/* Firefox redraws a large backdrop-filter on every change (see the panels below): there the band is the
+   page colour fading out, without the blur. */
+@supports (-moz-appearance: none) {
+  body:has(.docs) .site-head::before {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: linear-gradient(var(--doc-page), color-mix(in srgb, var(--doc-page) 70%, transparent) 55%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body:has(.docs) .site-head { background: var(--doc-page); }
+  body:has(.docs) .site-head::before { content: none; }
+}
+/* With no bar behind them, the header's glass pills show the photo frosted, like the sidebar and the
+   rail: the photo blurred under the page colour's veil. Unblurred, a dark or busy patch of photo (Mint's
+   clouds, Night's sky) sat right behind their labels. */
+body:has(.docs) .site-head :is(.lg-nav-glass, .site-search) {
+  --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 28px; --lg-backdrop-veil: var(--doc-veil);
+}
+/* In Night the header's and the sidebar's frosted glass is dark, and so is the glass marker on it: the
+   current item's label takes the light accent ink (the dark marker ink is for light markers). */
+:root[data-theme="night"] body:has(.docs) :is(.site-head, .side) { --lg-marker-ink: var(--lg-accent-ink); }
+/* …while the playground card's segmented controls draw a pale marker, which takes the dark ink. */
+:root[data-theme="night"] .docs .pg-card .lg-segment[aria-checked="true"],
+:root[data-theme="night"] .docs .pg-code-head .lg-segment[aria-checked="true"] { color: var(--lg-marker-ink); }
+/* A preview on Photo: its glass bends the page's own photo (the theme's), seen where the preview sits. */
+/* Not inside a dialog: a dialog (CommandMenu, Dialog) floats over the page with its own frosted look. */
+.docs .pg-preview[data-bg="photo"] .lg-surface:not(dialog, dialog *) { --lg-backdrop: var(--doc-backdrop); --lg-backdrop-blur: 0px; --lg-backdrop-veil: transparent; }
+/* Previews that are a plain box with glass components in it (Nav, Select, SideNav…): on Photo the box
+   shows the same photo, pinned to the window where the glass draws it, so the two line up. */
+.docs .pg-preview[data-bg="photo"] .pg-plain {
+  background: var(--doc-backdrop) var(--doc-cover), var(--doc-page);
+  background-attachment: fixed;
+}
+
+/* ---------- the overview: no sidebar, one centred column of two frosted cards ---------- */
+:root { --home-w: 1216px; }
+.docs.no-side { display: block; max-width: var(--home-w); margin: 0 auto; padding: 8px var(--doc-edge-x) 48px; box-sizing: content-box; }
+/* No panel of its own: the intro and the list are each a card on the photo. */
+.docs.no-side .page { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.docs.no-side .page-scroll { padding: 0; }
+.docs.no-side .page::before, .docs.no-side .page::after { content: none; }
+.docs.no-side .home-hero,
+.docs.no-side .home-list {
+  padding: 40px; border-radius: 32px;
+  background: var(--doc-veil); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); box-shadow: 0 10px 40px rgb(10 30 60 / 0.14);
+}
+.docs.no-side .home-list { margin-top: 24px; }
+.docs.no-side .home-list-head { margin-top: 0; }
+.docs.no-side .cards-section:first-of-type { margin-top: 28px; }
+@media (min-width: 1000px) { .docs.no-side .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .docs.no-side .home-hero, .docs.no-side .home-list { padding: 24px 18px; border-radius: 26px; } }
+@supports (-moz-appearance: none) {
+  .docs.no-side .page { background: none; }
+  .docs.no-side .home-hero, .docs.no-side .home-list { background: linear-gradient(var(--doc-veil), var(--doc-veil)), var(--doc-frost) center / cover fixed no-repeat, var(--doc-soon) center / cover fixed no-repeat; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Its header lines up with that column: the brand at its left edge, search and the site nav at its right. */
+@media (min-width: 1000px) {
+  body:has(.docs.no-side) .site-head {
+    grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 12px;
+    padding-inline: max(var(--doc-edge-x), calc((100% - var(--home-w)) / 2));
+  }
+  body:has(.docs.no-side) .site-head .brand { padding-left: 0; }
+  body:has(.docs.no-side) .site-search { grid-column: 3; width: 280px; justify-self: end; }
+  body:has(.docs.no-side) .site-tools { grid-column: 4; }
+}
+
+/* ---------- example pages: one bar ----------
+   The header is the start of the app's own top bar: the brand (back to the docs) and the example
+   switcher on the left, the app's actions on the right, in one row on the app's ground. */
+body.full .example-head { gap: 10px; padding: 14px clamp(12px, 3vw, 28px) 0; min-height: 0; }
+.example-sep { color: var(--lg-ink-soft); font-size: 18px; }
+@media (min-width: 721px) {
+  /* Floats over the app's top left, in line with its toolbar (both 44px tall, 14px from the top). */
+  body.full .example-head { position: absolute; top: 0; left: 0; z-index: 30; background: none; }
+  body.full .example-head .brand { padding-left: 4px; }
+  /* The video editor's top bar starts with Undo at the left: it starts after the header instead. */
+  body.full .ve-top { padding-left: 360px; }
+}
+@media (max-width: 720px) {
+  body.full .example-head { flex-wrap: nowrap; padding-bottom: 6px; }
+}
+/* A menu opened in the playground (a Select in the props) reaches past the card, over the code and
+   props sections under it: the card stacks above the sections that follow it. */
+.docs .pg-card { position: relative; z-index: 3; }
+
+/* ---------- the Icon page: the chosen icon, and every icon to search by meaning ---------- */
+.icon-stage { display: grid; gap: 12px; padding: 16px; align-content: start; }
+.icon-preview { min-height: 120px; }
+.icon-browser {
+  display: grid; gap: 12px; padding: 16px; border-radius: 18px;
+  background: var(--doc-card-veil); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  box-shadow: 0 6px 24px rgb(10 30 60 / 0.12); color: var(--lg-ink);
+}
+.icon-current { display: flex; align-items: center; gap: 14px; }
+.icon-current div { display: grid; gap: 2px; }
+.icon-current strong { font-size: 17px; }
+.icon-current span { color: var(--lg-ink-soft); font-size: 13px; }
+.icon-search { position: relative; display: block; }
+.icon-search svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--lg-ink-soft); pointer-events: none; }
+.icon-search input { width: 100%; padding-left: 40px; }
+.icon-results { max-height: 340px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 14px; padding-right: 4px; }
+.icon-results h4 { margin: 0 0 6px; color: var(--lg-ink-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.icon-results ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.icon-results button {
+  display: grid; justify-items: center; gap: 6px; width: 100%; padding: 12px 4px 8px; border: 0; border-radius: 14px;
+  background: none; color: var(--lg-ink); font: inherit; font-size: 12px; cursor: pointer;
+}
+.icon-results button:hover { background: var(--doc-card-glass); }
+.icon-results button[aria-pressed="true"] { background: var(--lg-accent); color: #fff; }
+.icon-results button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-results button:focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 1px; }
+.icon-none { margin: 0; color: var(--lg-ink-soft); }
+/* A name in a description stays on one line (the descriptions name short things: props, events, tokens). */
+.props td:last-child code { white-space: nowrap; }

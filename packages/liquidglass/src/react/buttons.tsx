@@ -14,7 +14,7 @@ import {
 } from 'react';
 import type { Kind } from '../core/shaders.ts';
 import { placeMenu } from '../core/place.ts';
-import { cx, Icon, inert, useIsoLayoutEffect } from './surface.tsx';
+import { cx, Icon, inert, type Size, useIsoLayoutEffect } from './surface.tsx';
 
 // ---------- state that can be controlled or not ----------
 
@@ -58,7 +58,8 @@ export interface DropProps {
   kind?: Exclude<Kind, 'thread' | 'lens'>;
   /** round: a circle; pill: as wide as its label (default). */
   shape?: 'pill' | 'round';
-  size?: 'sm' | 'md' | 'lg';
+  /** Its height: xs 36px, sm 44px, md 56px (default), lg 64px. */
+  size?: Size;
   /** Fills with the danger colour instead of the accent. */
   tone?: 'accent' | 'danger';
   /** Milkier glass, for busy pictures behind it. */
@@ -212,6 +213,7 @@ export const ConfirmButton = forwardRef<HTMLButtonElement, ConfirmButtonProps>(f
       bare
       tone="danger"
       fill={sure}
+      data-glass-fill-fast=""
       data-state={sure ? 'sure' : 'calm'}
       aria-label={sure ? confirmAria : rest['aria-label']}
       onKeyDown={(e) => {
@@ -399,11 +401,13 @@ export interface PopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onCh
   onOpenChange?: (open: boolean) => void;
   /** Frosted glass (default) or plain glass. */
   kind?: 'frost' | 'glass';
+  /** Height on the controls' scale: xs 36, sm 44, md 56 (default), lg 64 px. */
+  size?: Size;
   children?: ReactNode;
 }
 /** A round button whose frosted glass grows into a menu panel. */
 export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover(
-  { trigger, label = 'Menu', align = 'end', side = 'auto', open, defaultOpen = false, onOpenChange, kind = 'frost', children, className, ...rest },
+  { trigger, label = 'Menu', align = 'end', side = 'auto', open, defaultOpen = false, onOpenChange, kind = 'frost', size, children, className, ...rest },
   ref,
 ) {
   const [isOpen, setOpen] = useControllable(open, defaultOpen, onOpenChange);
@@ -442,7 +446,7 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
       }}
       {...rest}
     >
-      <Button kind={kind} shape="round" anchor data-lg-trigger="" aria-label={label} aria-expanded={isOpen} aria-haspopup="menu" onClick={() => setOpen(!isOpen)}>
+      <Button kind={kind} shape="round" size={size} anchor data-lg-trigger="" aria-label={label} aria-expanded={isOpen} aria-haspopup="menu" onClick={() => setOpen(!isOpen)}>
         {trigger ?? <Icon name="more" />}
       </Button>
       <div

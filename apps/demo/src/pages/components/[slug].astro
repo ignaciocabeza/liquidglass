@@ -2,6 +2,7 @@
 import { DOCS, type Doc } from '../../docs/catalog.ts';
 import PlaygroundIsland from '../../docs/playground/Island.tsx';
 import Docs from '../../layouts/Docs.astro';
+import { inlineHtml } from '../../docs/inline.ts';
 
 export function getStaticPaths() {
   return DOCS.map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
@@ -14,14 +15,18 @@ const next = DOCS[at + 1];
 ---
 <Docs
   title={`${doc.name} · liquidglass`}
-  description={doc.summary}
-  heading={doc.also?.length ? `${doc.name} + ${doc.also.join(', ')}` : doc.name}
+  description={doc.summary.replace(/`/g, "")}
   pager={{
     prev: prev && { label: prev.name, href: `${base}components/${prev.slug}/` },
     next: next && { label: next.name, href: `${base}components/${next.slug}/` },
   }}
 >
   <article class="doc">
+    <header class="doc-head">
+      <p class="crumbs"><a href={base}>Components</a> <span aria-hidden="true">/</span> {doc.group}</p>
+      <h1>{doc.name}{doc.also?.length ? <span class="doc-also"> + {doc.also.join(', ')}</span> : null}</h1>
+      <p class="lede" set:html={inlineHtml(doc.description)} />
+    </header>
     <PlaygroundIsland client:load slug={doc.slug} name={doc.name} props={doc.props} events={doc.events} />
   </article>
 </Docs>

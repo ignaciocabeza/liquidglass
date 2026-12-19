@@ -64,3 +64,13 @@ export function parseColorAlpha(css: string): [number, number, number, number] {
   if (!text || text === 'transparent' || text === 'none') return [0, 0, 0, 0];
   return read(text) ?? [0, 0, 0, 0];
 }
+
+/**
+ * The text colours that read on a flat ground of this colour: dark ink on a light ground, light ink
+ * on a dark one (the same two inks small glass flips between). Null when the colour can't be read.
+ */
+export function inkFor(css: string): { ink: string; soft: string } | null {
+  const c = parseColor(css, [-1, -1, -1]);
+  if (c[0] < 0) return null;
+  return 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2] > 0.5 ? { ink: '#10202c', soft: '#43525e' } : { ink: '#f4f7fb', soft: '#d6e0ea' };
+}

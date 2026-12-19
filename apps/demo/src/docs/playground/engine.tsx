@@ -1,8 +1,9 @@
 // The playground on every component page: a live preview, controls for its
 // props (made of the library's own glass controls), and code that follows
 // the controls, for React or Astro.
-import { Button, Icon, Nav, ProgressButton, Segmented, Select, Slider, Surface, Switch } from '@ignaciocabeza/liquidglass/react';
+import { Button, Icon, ProgressButton, Segmented, Select, Slider, Surface, Switch } from '@ignaciocabeza/liquidglass/react';
 import * as lib from '@ignaciocabeza/liquidglass/react';
+import { inlineParts } from '../inline.ts';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 export type Value = string | number | boolean;
@@ -20,6 +21,8 @@ export type Control = (
   when?: (p: Props) => boolean;
   /** It sets up the demo (what is behind it), not a prop of the component: listed under Preview. */
   stage?: boolean;
+  /** Kept and used, but set by the preview itself, not by a field in the form (the Icon page's grid). */
+  hidden?: boolean;
 };
 
 export interface Spec {
@@ -90,17 +93,6 @@ if (typeof window !== 'undefined') {
 /** True when the last press was in the props panel. */
 export const pressedInControls = (): boolean => downInControls;
 
-/** Runs of on/off controls, and of colours, share one row; everything else gets its own. */
-function groups(controls: Control[]): Control[][] {
-  const out: Control[][] = [];
-  for (const c of controls) {
-    const last = out.at(-1);
-    if ((c.type === 'bool' || c.type === 'color') && last?.[0]?.type === c.type) last.push(c);
-    else out.push([c]);
-  }
-  return out;
-}
-
 type Frame = 'full' | 'tablet' | 'phone';
 const FRAMES: { value: Frame; label: string; width?: number }[] = [
   { value: 'full', label: 'Full' },
@@ -121,9 +113,9 @@ function ControlField({ c, value, onChange }: { c: Control; value: Value; onChan
         <span className="pg-label">{label}</span>
         <div className="pg-ctl">
           {fits ? (
-            <Segmented label={label} tray value={String(value)} onValueChange={onChange} options={options} className="pg-seg" />
+            <Segmented size="sm" label={label} tray value={String(value)} onValueChange={onChange} options={options} className="pg-seg" />
           ) : (
-            <Select label={label} value={String(value)} onValueChange={onChange} options={options} className="pg-select" />
+            <Select size="sm" label={label} value={String(value)} onValueChange={onChange} options={options} className="pg-select" />
           )}
         </div>
       </div>
@@ -166,7 +158,7 @@ function ControlField({ c, value, onChange }: { c: Control; value: Value; onChan
       <div className="pg-field pg-row">
         <span className="pg-label">{label}</span>
         <div className="pg-ctl">
-          <Select label={label} value={String(value)} onValueChange={onChange} options={c.options.map((o) => ({ value: o, label: o }))} className="pg-select pg-select-long" />
+          <Select label={label} value={String(value)} onValueChange={onChange} options={c.options.map((o) => ({ value: o, label: o }))} className="pg-select pg-select-long" size="sm" />
         </div>
       </div>
     );
@@ -192,17 +184,39 @@ export interface DocProp {
   default?: string;
   description: string;
 }
-type Tab = 'playground' | 'use' | 'props' | 'events';
+/** Docs text with `code` in backticks, as React: the code parts in <code>. */
+const Inline = ({ text }: { text: string }) => <>{inlineParts(text).map((p, i) => (p.code ? <code key={i}>{p.text}</code> : <span key={i}>{p.text}</span>))}</>;
+
 /** The names the library exports, so the import line lists only those (not Fragment or the reader's own). */
 const COMPONENTS = new Set(Object.keys(lib));
-/** The copy button's own little surface, the colour of the code behind it. */
-const DARK = { '--lg-ground-1': '#0d1117', '--lg-ground-2': '#0d1117', '--lg-ground-3': '#0d1117', '--lg-ink': '#e6edf3' } as CSSProperties;
+/** The code box's ground: the glass on it (framework switch, Copy) sits on the same deep navy. */
+const NAVY = '#0e1e30';
+const DARK = { '--lg-ground-1': NAVY, '--lg-ground-2': NAVY, '--lg-ground-3': NAVY, '--lg-ink': '#e6edf3' } as CSSProperties;
 
-/** A component's page body: Playground, Use, Props and Events as tabs. The code in Use follows the playground. */
+/** Copy that turns into a tick and "Copied" for a moment. */
+function useCopy(): [number | 'done' | null, (text: string) => void] {
+  const [copy, setCopy] = useState<number | 'done' | null>(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return [
+    copy,
+    (text) => {
+      if (copy !== null) return;
+      navigator.clipboard?.writeText(text).catch(() => undefined);
+      // Copying is instant: straight to Copied (no progress), then back.
+      setCopy('done');
+      timer.current = window.setTimeout(() => setCopy(null), 2000);
+    },
+  ];
+}
+
+/**
+ * A component's page body, one section after another (no tabs, so it can be read and searched in
+ * one go): the import line, the playground, the code that follows it, then its props and events.
+ */
 export function Playground({ spec, name, props: table, events }: { spec: Spec; name: string; props: DocProp[]; events?: DocEvent[] }) {
   const [props, setProps] = useState<Props>(() => defaults(spec.controls));
   const [lang, setLang] = useState<'react' | 'astro'>('react');
-  const [tab, setTab] = useState<Tab>('playground');
   // The preview can be narrowed to a phone or tablet width, or dragged by its corner, to test small screens.
   const [frame, setFrame] = useState<Frame>('full');
   const frameRef = useRef<HTMLDivElement>(null);
@@ -210,25 +224,15 @@ export function Playground({ spec, name, props: table, events }: { spec: Spec; n
     // A preset clears a width set by dragging the corner.
     if (frameRef.current && frame === 'full') frameRef.current.style.width = '';
   }, [frame]);
-  // Copy shows a tick and "Copied" for a moment.
-  const [copy, setCopy] = useState<number | 'done' | null>(null);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const tabs: { value: Tab; label: string }[] = [
-    { value: 'playground', label: 'Playground' },
-    { value: 'use', label: 'Use' },
-    ...(table.length ? [{ value: 'props' as const, label: 'Props' }] : []),
-    ...(events?.length ? [{ value: 'events' as const, label: 'Events' }] : []),
-  ];
   useEffect(() => {
     if (localStorage.getItem('lg-docs-framework') === 'astro') setLang('astro');
-    const fromHash = location.hash.slice(1);
-    if (tabs.some((x) => x.value === fromHash)) setTab(fromHash as Tab);
   }, []);
-  const choose = (v: string): void => {
-    setTab(v as Tab);
-    history.replaceState(null, '', v === 'playground' ? location.pathname + location.search : `#${v}`);
+  const pickLang = (v: string): void => {
+    setLang(v as 'react' | 'astro');
+    localStorage.setItem('lg-docs-framework', v);
   };
+  const [copied, copyCode] = useCopy();
+  const [copiedImport, copyImport] = useCopy();
   const set = (patch: Props) => setProps((p) => ({ ...p, ...patch }));
   const code = useMemo(() => (lang === 'react' ? spec.react(props) : spec.astro(props)), [lang, props, spec]);
   const imports = useMemo(() => {
@@ -237,108 +241,97 @@ export function Playground({ spec, name, props: table, events }: { spec: Spec; n
     return lines(`import { ${used.join(', ')} } from '@ignaciocabeza/liquidglass/${lang}';`, helpers.length ? `import { ${helpers.join(', ')} } from '@ignaciocabeza/liquidglass';` : null);
   }, [code, lang]);
   const full = lang === 'react' ? `${imports}\n\n${code}` : `---\n${imports}\n---\n${code}`;
-  const copyCode = (): void => {
-    if (copy !== null) return;
-    navigator.clipboard?.writeText(full).catch(() => undefined);
-    // Copying is instant: straight to Copied (no progress), then back.
-    setCopy('done');
-    timers.current = [window.setTimeout(() => setCopy(null), 2000)];
-  };
+  const importLine = `import { ${name.split(' ')[0]} } from '@ignaciocabeza/liquidglass/${lang}';`;
+  // The demo's background (plain or a photo) is a setting of the preview, so it sits on the preview's
+  // toolbar; everything else is a prop, in the form under it.
+  const backdrop = spec.controls.find((c) => c.name === 'background' && c.type === 'enum' && (!c.when || c.when(props)));
+  // Previews without a background setting of their own (and without a picture to choose) still get
+  // Photo or Plain: on Photo, their glass bends the page's own photo where the preview sits.
+  const ownPicture = spec.controls.some((c) => c.name === 'background' || c.name === 'picture');
+  const [bg, setBg] = useState<'photo' | 'plain'>('photo');
+  const shown = (stage: boolean) => spec.controls.filter((c) => c !== backdrop && !c.hidden && (!c.when || c.when(props)) && Boolean(c.stage) === stage);
   return (
     <div className="pg">
-      <div className="pg-bar">
-        <Nav
-          as="div"
-          role="group"
-          className="pg-tabs"
-          marker="glass"
-          label={`${name} documentation`}
-          onSelect={(v) => {
-            if (v === 'react' || v === 'astro') {
-              setLang(v);
-              localStorage.setItem('lg-docs-framework', v);
-              choose('use');
-            } else choose(v);
-          }}
-          items={tabs.map((x) =>
-            x.value === 'use'
-              ? {
-                  label: `Use · ${lang === 'react' ? 'React' : 'Astro'}`,
-                  mark: tab === 'use',
-                  items: [
-                    { label: 'React', value: 'react', current: lang === 'react' },
-                    { label: 'Astro', value: 'astro', current: lang === 'astro' },
-                  ],
-                }
-              : { label: x.label, value: x.value, current: tab === x.value },
-          )}
-        />
-        {tab === 'playground' && (
-          // Reset sits with the tabs: it puts every setting of the playground back.
-          <Surface className="code-tabs pg-reset">
-            <Button size="sm" kind="frost" onClick={() => setProps(defaults(spec.controls))}>
-              Reset
-            </Button>
-          </Surface>
-        )}
-      </div>
-
-      <div className="pg-top" hidden={tab !== 'playground'}>
-        <div className="pg-preview" aria-label={`${name} preview`}>
-          <div ref={frameRef} className="pg-frame" data-frame={frame} style={frame === 'full' ? undefined : { width: FRAMES.find((f) => f.value === frame)?.width }}>
-            {spec.render(props, set)}
-          </div>
-          <div className="pg-sizes">
-            <Surface className="code-tabs pg-size-surface">
-              <Segmented
-              label="Preview width"
-              tray
-              value={frame}
-              onValueChange={(v) => setFrame(v as Frame)}
-              options={FRAMES.map((f) => ({ value: f.value, label: f.label }))}
-              className="pg-size-seg"
-              />
-            </Surface>
-          </div>
-        </div>
-        <Surface className="pg-controls" aria-label={spec.controlsTitle ?? 'Props'}>
-          {[false, true].map((stage) => {
-            const shown = spec.controls.filter((c) => (!c.when || c.when(props)) && Boolean(c.stage) === stage);
-            if (!shown.length) return null;
-            return (
-              <div key={String(stage)} className={stage ? 'pg-group pg-group-stage' : 'pg-group'}>
-                {stage && <p className="pg-group-title">Preview</p>}
-                {groups(shown).map((g) =>
-                  g.length > 1 || g[0]?.type === 'bool' || g[0]?.type === 'color' ? (
-                    <div key={g[0]?.name} className={g[0]?.type === 'color' ? 'pg-colors' : 'pg-bools'}>
-                      {g.map((c) => (
-                        <ControlField key={c.name} c={c} value={props[c.name] as Value} onChange={(v) => set({ [c.name]: v })} />
-                      ))}
-                    </div>
-                  ) : (
-                    g[0] && <ControlField key={g[0].name} c={g[0]} value={props[g[0].name] as Value} onChange={(v) => set({ [(g[0] as Control).name]: v })} />
-                  ),
-                )}
-              </div>
-            );
-          })}
+      <div className="pg-import">
+        <code>{importLine}</code>
+        <Surface className="pg-import-copy">
+          <Button size="xs" kind="frost" aria-label="Copy the import line" onClick={() => copyImport(importLine)}>
+            {copiedImport ? (
+              <>
+                <Icon name="tick" size={16} />
+                Copied
+              </>
+            ) : (
+              'Copy'
+            )}
+          </Button>
         </Surface>
       </div>
 
-      <div className="pg-code" hidden={tab !== 'use'}>
+      <section className="pg-section" aria-labelledby="playground">
+        <h2 id="playground">Playground</h2>
+        <Surface className="pg-card">
+          <div className="pg-toolbar">
+            {backdrop?.type === 'enum' ? (
+              <Segmented
+                size="xs"
+                label="Preview background"
+                value={String(props[backdrop.name])}
+                onValueChange={(v) => set({ [backdrop.name]: v })}
+                options={backdrop.options.map((o) => ({ value: o, label: o === 'picture' ? 'Photo' : o.charAt(0).toUpperCase() + o.slice(1) }))}
+              />
+            ) : !ownPicture ? (
+              <Segmented size="xs" label="Preview background" value={bg} onValueChange={(v) => setBg(v as 'photo' | 'plain')} options={[{ value: 'photo', label: 'Photo' }, { value: 'plain', label: 'Plain' }]} />
+            ) : (
+              <span />
+            )}
+            <div className="pg-toolbar-end">
+              <Segmented size="xs" label="Preview width" value={frame} onValueChange={(v) => setFrame(v as Frame)} options={FRAMES.map((f) => ({ value: f.value, label: f.label }))} />
+              <Button size="xs" shape="round" aria-label="Reset the playground" onClick={() => {
+                  setProps(defaults(spec.controls));
+                  setBg('photo');
+                }}>
+                <Icon name="undo" size={16} />
+              </Button>
+            </div>
+          </div>
+          <div className="pg-preview" aria-label={`${name} preview`} data-bg={ownPicture ? undefined : bg}>
+            {/* A new key on a change of background: the glass reads its ground when it mounts. */}
+            <div key={ownPicture ? 'own' : bg} ref={frameRef} className="pg-frame" data-frame={frame} style={frame === 'full' ? undefined : { width: FRAMES.find((f) => f.value === frame)?.width }}>
+              {spec.render(props, set)}
+            </div>
+          </div>
+          <div className="pg-controls" role="group" aria-label={spec.controlsTitle ?? 'Props'}>
+            {[false, true].map((stage) => {
+              const list = shown(stage);
+              if (!list.length) return null;
+              return (
+                <div key={String(stage)} className={stage ? 'pg-group pg-group-stage' : 'pg-group'}>
+                  {stage && <p className="pg-group-title">Preview</p>}
+                  {list.map((c) => (
+                    <ControlField key={c.name} c={c} value={props[c.name] as Value} onChange={(v) => set({ [c.name]: v })} />
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </Surface>
+      </section>
+
+      <section className="pg-section" aria-labelledby="code">
+        <h2 id="code">Code</h2>
+        <p className="pg-note-line">It follows the playground above.</p>
         <div className="pg-code-box">
-          <pre className="pg-pre" aria-live="polite">
-            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: highlighted from our own generated code */}
-            <code dangerouslySetInnerHTML={{ __html: highlight(full) }} />
-          </pre>
-          <Surface className="pg-copy" style={DARK}>
+          <Surface className="pg-code-head" style={DARK}>
+            <Segmented size="xs" tray={false} label="Framework" value={lang} onValueChange={pickLang} options={[{ value: 'react', label: 'React' }, { value: 'astro', label: 'Astro' }]} />
             <ProgressButton
-              size="sm"
-              progress={copy}
-              onClick={copyCode}
+              size="xs"
+              kind="frost"
+              progress={copied}
+              onClick={() => copyCode(full)}
               doneLabel={
                 <>
-                  <Icon name="tick" size={18} />
+                  <Icon name="tick" size={16} />
                   Copied
                 </>
               }
@@ -346,60 +339,82 @@ export function Playground({ spec, name, props: table, events }: { spec: Spec; n
               Copy
             </ProgressButton>
           </Surface>
+          <pre className="pg-pre" aria-live="polite">
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: highlighted from our own generated code */}
+            <code dangerouslySetInnerHTML={{ __html: highlight(full) }} />
+          </pre>
         </div>
-      </div>
+      </section>
 
-      <div className="props-wrap" hidden={tab !== 'props'}>
-        <table className="props">
-          <thead>
-            <tr>
-              <th scope="col">Prop</th>
-              <th scope="col">Type</th>
-              <th scope="col">Default</th>
-              <th scope="col">Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {table.map((p) => (
-              <tr key={p.name}>
-                <td>
-                  <code>{p.name}</code>
-                </td>
-                <td>
-                  <code>{p.type}</code>
-                </td>
-                <td>{p.default ? <code>{p.default}</code> : '—'}</td>
-                <td>{p.description}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {table.length ? (
+        <section className="pg-section" aria-labelledby="props">
+          <h2 id="props">Props</h2>
+          <div className="props-wrap">
+            <table className="props">
+              <thead>
+                <tr>
+                  <th scope="col">Prop</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {table.map((p) => (
+                  <tr key={p.name}>
+                    <td className="props-name">
+                      {/* A row for several names (CSS variables listed together): one name per line. */}
+                      {p.name.split(/,\s*/).map((name) => (
+                        <code key={name}>{name}</code>
+                      ))}
+                    </td>
+                    <td>
+                      <code>{p.type}</code>
+                      {p.default ? (
+                        <span className="props-default">
+                          default <code>{p.default}</code>
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <Inline text={p.description} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       {events?.length ? (
-        <div className="props-wrap" hidden={tab !== 'events'}>
-          <table className="props">
-            <thead>
-              <tr>
-                <th scope="col">Event</th>
-                <th scope="col">Detail</th>
-                <th scope="col">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((e) => (
-                <tr key={e.name}>
-                  <td>
-                    <code>{e.name}</code>
-                  </td>
-                  <td>{e.detail ? <code>{e.detail}</code> : '—'}</td>
-                  <td>{e.when}</td>
+        <section className="pg-section" aria-labelledby="events">
+          <h2 id="events">Events</h2>
+          <div className="props-wrap">
+            <table className="props">
+              <thead>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Detail</th>
+                  <th scope="col">When</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="props-note">Custom DOM events from the Astro components and plain HTML. They bubble, so you can listen on the element or on the document; in React, use the matching on… props.</p>
-        </div>
+              </thead>
+              <tbody>
+                {events.map((e) => (
+                  <tr key={e.name}>
+                    <td>
+                      <code>{e.name}</code>
+                    </td>
+                    <td>{e.detail ? <code>{e.detail}</code> : '—'}</td>
+                    <td>
+                      <Inline text={e.when} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="props-note">Custom DOM events from the Astro components and plain HTML. They bubble, so you can listen on the element or on the document; in React, use the matching on… props.</p>
+          </div>
+        </section>
       ) : null}
     </div>
   );

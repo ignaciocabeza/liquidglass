@@ -1,5 +1,6 @@
 export { calmConfirm, enhance, liveKnob, placeThumb, prepare, setOpen, setProgress, setState, syncSlider } from './behaviors.ts';
-export { parseColor } from './color.ts';
+export { inkFor, parseColor } from './color.ts';
+export { type Material, MATERIALS } from './material.ts';
 export { type PaneBounds, type PaneOptions, pane, selectPane } from './pane.ts';
 export { type Box, type Drop, type Frame, type Island, type Media, Renderer, type RGB, type Theme } from './renderer.ts';
 export { type Kind, KINDS } from './shaders.ts';
@@ -13,7 +14,7 @@ export const supportsGlass = (): boolean => {
   if (typeof document === 'undefined') return false;
   return Boolean(document.createElement('canvas').getContext('webgl'));
 };
-export { ICONS, type IconDef, type IconName, iconSvg } from './icons.ts';
+export { findIcons, ICON_GROUPS, ICONS, type IconDef, type IconGroup, type IconName, iconSvg } from './icons.ts';
 export { listenLevel, samplePeaks, wavePath } from './sound.ts';
 export { chooseSide, placeMenu, type Side } from './place.ts';
 export { scrollArea } from './scroll.ts';

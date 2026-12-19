@@ -2,6 +2,7 @@
 import '@ignaciocabeza/liquidglass/styles.css';
 import { CommandMenu, Icon, Nav, Select, Surface } from '@ignaciocabeza/liquidglass/astro';
 import { components, examples, guides } from '../docs/pages.ts';
+import { DOCS } from '../docs/catalog.ts';
 import { BACKDROPS } from '../docs/photos.ts';
 import { BACKDROP_SOON } from '../docs/backdrop-soon.ts';
 import '../styles/site.css';
@@ -22,14 +23,20 @@ const backdropCss = `:root{${Object.entries(BACKDROPS)
   .map(([theme, file]) => `--doc-bg-${theme}:url("${base}images/${file}");--doc-soon-${theme}:${soon(BACKDROP_SOON[theme] ?? '')};--doc-frost-${theme}:url("${base}images/frost/${file.replace(/\.jpg$/, '.webp')}")`)
   .join(';')}}`;
 const path = Astro.url.pathname;
-const docs = path === base || path.startsWith(`${base}components/`) || [`${base}start/`, `${base}guidelines/`, `${base}theming/`, `${base}changelog/`].includes(path);
+// The pages with the docs sidebar (every page but the overview, which is the home page).
+const docs = path.startsWith(`${base}components/`) || [`${base}start/`, `${base}guidelines/`, `${base}theming/`, `${base}changelog/`].includes(path);
 const example = (slug: string, label: string) => ({ label, href: `${base}examples/${slug}/`, current: path === `${base}examples/${slug}/` });
 const commands = [
   ...[...guides(base), ...components(base), ...examples(base)].map((p) => ({ label: p.label, hint: p.group, href: p.href, keywords: p.search })),
   ...['Sky', 'Dusk', 'Mint', 'Night'].map((th) => ({ label: `${th} theme`, hint: 'Theme', value: `theme:${th.toLowerCase()}`, keywords: 'theme colour color dark light', searchOnly: true })),
 ];
+// On an example page the header is one bar with the app's own: the way back, and the other examples.
+const exampleList = examples(base);
+const here = exampleList.find((e) => e.href === path);
+const switcher = [{ label: here?.label ?? 'Examples', items: exampleList.map((e) => ({ label: e.label, href: e.href, current: e.href === path })) }];
 const nav = [
-  { label: 'Components', href: base, current: docs },
+  // Into the docs, at the first component (the overview, at the brand, has no sidebar).
+  { label: 'Components', href: `${base}components/${DOCS[0]?.slug}/`, current: docs },
   {
     label: 'Examples',
     items: [example('video-editor', 'Video editor'), example('music-player', 'Music player'), example('photo-editor', 'Photo editor'), example('control-center', 'Control center')],
@@ -69,26 +76,34 @@ const nav = [
     </script>
   </head>
   <body class:list={['lg-root', { full }]}>
+    {full ? (
+      <header class="site-head lg-tone example-head">
+        <a class="brand" href={base} aria-label="liquidglass docs"><span class="brand-drop" aria-hidden="true"></span>liquidglass</a>
+        <span class="example-sep" aria-hidden="true">/</span>
+        <Nav class="site-nav example-switch" label="Examples" marker="glass" items={switcher} />
+      </header>
+    ) : (
     <header class="site-head lg-tone">
-      <a class="brand" href={base}><span class="brand-drop" aria-hidden="true"></span>liquidglass</a>
-      <Surface class="site-search">
-        <button type="button" class="site-search-btn" data-glass="frost" data-lg-command="cmdk" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /">
-          <Icon name="search" size={18} /><span>Search</span><kbd class="site-search-key" aria-hidden="true">⌘K</kbd>
-        </button>
-      </Surface>
-      <div class="site-tools">
-        <Nav class="site-nav" label="Pages" marker="glass" items={nav} />
-        <Select class="site-theme" marker="glass" label="Theme" value="sky" options={[{ value: 'sky', label: 'Sky' }, { value: 'dusk', label: 'Dusk' }, { value: 'mint', label: 'Mint' }, { value: 'night', label: 'Night' }]} />
-        <script is:inline>
-          // The picker shows the saved theme from its first paint (the theme script marks the menu later).
-          {
-            const theme = document.documentElement.dataset.theme;
-            const label = document.querySelector('.site-theme .lg-nav-label');
-            if (theme && label) label.textContent = theme.charAt(0).toUpperCase() + theme.slice(1);
-          }
-        </script>
-      </div>
-    </header>
+        <a class="brand" href={base}><span class="brand-drop" aria-hidden="true"></span>liquidglass</a>
+        <Surface class="site-search">
+          <button type="button" class="site-search-btn" data-glass="frost" data-lg-command="cmdk" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /">
+            <Icon name="search" size={18} /><span>Search</span><kbd class="site-search-key" aria-hidden="true">⌘K</kbd>
+          </button>
+        </Surface>
+        <div class="site-tools">
+          <Nav class="site-nav" label="Pages" marker="glass" items={nav} />
+          <Select class="site-theme" marker="glass" label="Theme" value="sky" options={[{ value: 'sky', label: 'Sky' }, { value: 'dusk', label: 'Dusk' }, { value: 'mint', label: 'Mint' }, { value: 'night', label: 'Night' }]} />
+          <script is:inline>
+            // The picker shows the saved theme from its first paint (the theme script marks the menu later).
+            {
+              const theme = document.documentElement.dataset.theme;
+              const label = document.querySelector('.site-theme .lg-nav-label');
+              if (theme && label) label.textContent = theme.charAt(0).toUpperCase() + theme.slice(1);
+            }
+          </script>
+        </div>
+      </header>
+    )}
     <slot />
     <CommandMenu id="cmdk" shortcut label="Search the docs" placeholder="Search components, guides, examples, themes" empty="Nothing matches. Try “slider”, “menu” or “night”." items={commands} />
     <script>

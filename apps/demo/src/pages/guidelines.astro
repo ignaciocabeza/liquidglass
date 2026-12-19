@@ -16,7 +16,7 @@ const rows = [
 <Docs title="Guidelines · liquidglass" description="Apple's advice on Liquid Glass, as live do and avoid pairs.">
   <article class="guide gd">
     <h1>Guidelines</h1>
-    <p class="lead">What Apple's WWDC25 session <a href="https://developer.apple.com/videos/play/wwdc2025/219/">Meet Liquid Glass</a> says to do and to avoid.</p>
+    <p class="lead">What Apple's WWDC25 session <a href="https://developer.apple.com/videos/play/wwdc2025/219/">Meet Liquid Glass</a> says to do and to avoid. Each example below is built with the components.</p>
 
     <h2 id="controls">Keep glass for controls</h2>
     <div class="gd-pair">
@@ -29,7 +29,7 @@ const rows = [
             <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
           </Group>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> Content stays plain. The controls float over it on glass.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> Keep the content plain, and put the controls over it on glass.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage" aria-label="A list made of glass">
@@ -40,7 +40,7 @@ const rows = [
             <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
           </Group>
         </Surface>
-        <figcaption><strong class="gd-avoid">Avoid</strong> A list made of glass competes with the controls.</figcaption>
+        <figcaption><strong class="gd-avoid">Avoid</strong> Making the content glass. A list made of glass competes with the controls.</figcaption>
       </figure>
     </div>
 
@@ -55,7 +55,7 @@ const rows = [
             <Tool aria-label="Underline"><u>U</u></Tool>
           </Toolbar>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> On glass, use fills. The tools are part of the bar.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> On a glass bar, mark the chosen tool with a fill. The tools are part of the bar.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage gd-center" aria-label="Glass buttons on a glass panel">
@@ -66,7 +66,7 @@ const rows = [
             <Button shape="round" size="sm" data-glass-solo aria-label="Underline"><u>U</u></Button>
           </div>
         </Surface>
-        <figcaption><strong class="gd-avoid">Avoid</strong> Glass buttons on a glass panel look cluttered.</figcaption>
+        <figcaption><strong class="gd-avoid">Avoid</strong> Glass buttons on a glass panel. They look cluttered.</figcaption>
       </figure>
     </div>
 
@@ -81,7 +81,7 @@ const rows = [
             <Button size="sm" fill>View bag</Button>
           </div>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> One filled button stands out as the main action.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> Fill one button, so it stands out as the main action.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage gd-center" aria-label="Every button tinted">
@@ -92,7 +92,7 @@ const rows = [
             <Button size="sm" fill>View bag</Button>
           </div>
         </Surface>
-        <figcaption><strong class="gd-avoid">Avoid</strong> When everything is tinted, nothing stands out. Put colour in the content.</figcaption>
+        <figcaption><strong class="gd-avoid">Avoid</strong> Tinting every button. When everything is tinted, nothing stands out. Put colour in the content instead.</figcaption>
       </figure>
     </div>
 
@@ -107,7 +107,7 @@ const rows = [
             <Button kind="clear" shape="round" size="sm" aria-label="Next"><Icon name="next" size={22} /></Button>
           </div>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> Over a photo or video, with bold, bright symbols.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> Use clear glass over a photo or video, with bold, bright symbols.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage gd-center" aria-label="Clear glass on a plain background">
@@ -117,7 +117,7 @@ const rows = [
             <Button kind="clear" shape="round" size="sm" aria-label="Next"><Icon name="next" size={22} /></Button>
           </div>
         </Surface>
-        <figcaption><strong class="gd-avoid">Avoid</strong> On a plain background, clear glass is hard to see. Use regular glass.</figcaption>
+        <figcaption><strong class="gd-avoid">Avoid</strong> Clear glass on a plain background. It is hard to see there, so use regular glass.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage gd-center gd-media" aria-label="Clear and regular glass mixed">
@@ -141,14 +141,14 @@ const rows = [
             <Button kind="clear" shape="round" aria-label="Play"><Icon name="play" size={26} /></Button>
           </div>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> Small clear controls dim the bright picture under them, so their symbols stay legible.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> Let small clear controls dim the bright picture under them, so their symbols stay readable.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage gd-media" aria-label="A selection frame around white text on a bright photo">
           <Media src={bright} alt="" shadow={false} class="gd-photo" />
           <Pane x={28} y={36} selected label="Selected text"><span class="gd-frame-text">Beach weekend</span></Pane>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> A frame around content (a selected title, a sticker) shows it as it is: white stays white.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> Show content inside a frame as it is, such as a selected title or a sticker. White stays white.</figcaption>
       </figure>
     </div>
 
@@ -163,7 +163,7 @@ const rows = [
             <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
           </Group>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> When the screen first shows, scale or move the content so it ends above the bar.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> When the screen first opens, scale or move the content so it ends above the bar.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage" aria-label="A bar over the photo">
@@ -174,7 +174,7 @@ const rows = [
             <Button shape="round" size="sm" aria-label="Share"><Icon name="share" size={20} /></Button>
           </Group>
         </Surface>
-        <figcaption><strong class="gd-avoid">Avoid</strong> The bar covers the content before anyone scrolls.</figcaption>
+        <figcaption><strong class="gd-avoid">Avoid</strong> A bar that covers the content before anyone scrolls.</figcaption>
       </figure>
     </div>
 
@@ -186,7 +186,7 @@ const rows = [
           <Button size="sm" class="gd-corner-l">Edit</Button>
           <Button shape="round" size="sm" class="gd-corner-r" aria-label="Share"><Icon name="share" size={20} /></Button>
         </Surface>
-        <figcaption><strong class="gd-do">Do</strong> Controls near a corner follow its curve.</figcaption>
+        <figcaption><strong class="gd-do">Do</strong> Make controls near a corner follow its curve.</figcaption>
       </figure>
       <figure>
         <Surface class="gd-stage gd-window gd-sharp" aria-label="Buttons in a tight corner">

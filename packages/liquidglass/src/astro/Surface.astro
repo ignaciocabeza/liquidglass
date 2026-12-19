@@ -9,10 +9,15 @@ interface Props extends HTMLAttributes<'div'> {
   as?: HTMLTag;
   /** A ready-made ground. Or set --lg-ground-1/2/3 and --lg-accent in style. */
   tone?: 'sky' | 'dusk' | 'mint' | 'night';
+  /**
+   * A panel material: the page backdrop (--lg-backdrop) blurred and veiled in the page colour
+   * (--lg-page). thin (12px, 35%), regular (28px, 60%) or thick (40px, 86%).
+   */
+  material?: 'thin' | 'regular' | 'thick';
 }
-const { as: Tag = 'div', tone, class: className, ...rest } = Astro.props;
+const { as: Tag = 'div', tone, material, class: className, ...rest } = Astro.props;
 ---
-<Tag class:list={['lg-surface', className]} data-glass-surface data-tone={tone} {...rest}><slot /></Tag>
+<Tag class:list={['lg-surface', className]} data-glass-surface data-tone={tone} data-material={material} {...rest}><slot /></Tag>
 <script>
   import '@ignaciocabeza/liquidglass/auto';
 </script>

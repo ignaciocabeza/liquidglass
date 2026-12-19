@@ -1,5 +1,6 @@
 // What each component's playground lets you change, how it shows it, and the
 // React and Astro code for what you chose.
+import * as liquidglass from '@ignaciocabeza/liquidglass';
 import { ICONS, samplePeaks } from '@ignaciocabeza/liquidglass';
 import {
   Button,
@@ -50,14 +51,14 @@ const n = (v: unknown): number => Number(v);
 const b = (v: unknown): boolean => Boolean(v);
 const asIcon = (v: unknown): IconName | null => (v && v !== 'none' ? (v as IconName) : null);
 // Clear glass belongs on photos and video only, so with kind="clear" the stage is always the picture.
-const background = { name: 'background', type: 'enum', options: ['plain', 'picture'], default: 'plain', stage: true, when: (p: Props) => p.kind !== 'clear' } as const;
+const background = { name: 'background', type: 'enum', options: ['picture', 'plain'], default: 'picture', stage: true, when: (p: Props) => p.kind !== 'clear' } as const;
 const tones = { name: 'tone', label: 'surface tone', type: 'enum', options: ['sky', 'dusk', 'mint', 'night'], default: 'sky', stage: true } as const;
 
 /** The ground under the preview: a glass surface, with a picture painted on it if asked. */
 function Stage({ p, children, height = 300, style }: { p: Props; children: ReactNode; height?: number; style?: CSSProperties }) {
   return (
     <Surface tone={(p.tone as Tone) ?? 'sky'} className="pg-stage" style={{ minHeight: height, ...style }}>
-      {(p.background === 'picture' || p.kind === 'clear') && <Media src={img(s(p.picture ?? 'dusk'))} alt="" shadow={false} className="pg-picture" />}
+      {(p.background === 'picture' || p.kind === 'clear') && <Media src={img(s(p.picture ?? 'beach'))} alt="" shadow={false} className="pg-picture" />}
       <div className={p.kind === 'clear' ? 'pg-center pg-on-media' : 'pg-center'}>{children}</div>
     </Surface>
   );
@@ -166,23 +167,76 @@ const group: Spec = {
     ),
 };
 
+// Search by meaning and the icon groups come from the library (findIcons, ICON_GROUPS). Read through the
+// module namespace, so the page still works with a build of the library that doesn't have them yet.
+type IconMeta = { tags?: readonly string[]; group?: string };
+const lib = liquidglass as unknown as { findIcons?: (q: string) => IconName[]; ICON_GROUPS?: readonly string[] };
+const meta = (n: IconName): IconMeta => ICONS[n] as IconMeta;
+const findIcons = (q: string): IconName[] => {
+  if (lib.findIcons) return lib.findIcons(q);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return (Object.keys(ICONS) as IconName[]).filter((n) => words.every((w) => n.includes(w)));
+};
+const ICON_GROUPS: readonly string[] = lib.ICON_GROUPS ?? ['Icons'];
+const groupOf = (n: IconName): string => meta(n).group ?? 'Icons';
+
+/** Every icon, to search by what it means (its name and tags) and to pick from. */
+function IconBrowser({ current, pick }: { current: string; pick: (name: string) => void }) {
+  const [query, setQuery] = useState('');
+  const names = Object.keys(ICONS) as IconName[];
+  const found = useMemo(() => findIcons(query), [query]);
+  const searching = query.trim() !== '';
+  const groups = searching
+    ? [{ title: found.length === 1 ? '1 icon' : `${found.length} icons`, items: found }]
+    : ICON_GROUPS.map((g) => ({ title: g, items: names.filter((n) => groupOf(n) === g) })).filter((g) => g.items.length);
+  const tags = (meta(current as IconName)?.tags ?? []).join(', ');
+  return (
+    <div className="icon-browser">
+      <div className="icon-current">
+        <Icon name={current as IconName} size={40} />
+        <div>
+          <strong>{current}</strong>
+          {tags && <span>{tags}</span>}
+        </div>
+      </div>
+      <label className="icon-search">
+        <Icon name="search" size={18} />
+        <input className="lg-input" type="search" placeholder="Search by meaning: delete, sound, settings…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search icons by name or meaning" />
+      </label>
+      <div className="icon-results" role="region" aria-label="Icons">
+        {groups.map((g) => (
+          <section key={g.title}>
+            <h4>{g.title}</h4>
+            <ul>
+              {g.items.map((n) => (
+                <li key={n}>
+                  <button type="button" aria-pressed={n === current} title={(meta(n).tags ?? []).join(', ')} onClick={() => pick(n)}>
+                    <Icon name={n} size={24} />
+                    <span>{n}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        {searching && !found.length && <p className="icon-none">No icon means “{query}”. Try another word, such as “remove” or “gear”.</p>}
+      </div>
+    </div>
+  );
+}
+
 const iconSpec: Spec = {
   controls: [
-    { name: 'name', type: 'select', options: Object.keys(ICONS), default: 'play' },
+    // Chosen in the icon grid in the preview, so no field for it in the form.
+    { name: 'name', type: 'select', options: Object.keys(ICONS), default: 'play', hidden: true },
     { name: 'size', type: 'number', min: 12, max: 64, default: 22 },
   ],
-  render: (p) => (
-    <div className="pg-stage pg-plain" style={{ minHeight: 300 }}>
-      <div className="pg-center">
+  render: (p, set) => (
+    <div className="pg-stage pg-plain icon-stage">
+      <div className="pg-center icon-preview">
         <Icon name={p.name as IconName} size={n(p.size)} />
       </div>
-      <ul className="pg-icons">
-        {Object.keys(ICONS).map((k) => (
-          <li key={k} title={k} aria-current={k === p.name ? 'true' : undefined}>
-            <Icon name={k as IconName} size={18} />
-          </li>
-        ))}
-      </ul>
+      <IconBrowser current={s(p.name)} pick={(name) => set({ name })} />
     </div>
   ),
   react: (p) => el('Icon', [['name', s(p.name)], ['size', n(p.size), 22]]),
@@ -195,7 +249,7 @@ const buttonControls = [
   { name: 'label', type: 'text', default: 'Edit clip' },
   { name: 'icon', type: 'select', options: ICON_NAMES, default: 'none' },
   { name: 'shape', type: 'enum', options: ['pill', 'round'], default: 'pill' },
-  { name: 'size', type: 'enum', options: ['sm', 'md', 'lg'], default: 'md' },
+  { name: 'size', type: 'enum', options: ['xs', 'sm', 'md', 'lg'], default: 'md' },
   { name: 'kind', type: 'enum', options: ['glass', 'frost', 'clear'], default: 'glass' },
   { name: 'pale', type: 'bool', default: false },
   { name: 'disabled', type: 'bool', default: false },
@@ -236,7 +290,7 @@ const toggle: Spec = {
     { name: 'icon', type: 'select', options: ICON_NAMES, default: 'sound' },
     { name: 'onIcon', label: 'on icon', type: 'select', options: ICON_NAMES, default: 'silent' },
     { name: 'shape', type: 'enum', options: ['round', 'pill'], default: 'round' },
-    { name: 'size', type: 'enum', options: ['sm', 'md', 'lg'], default: 'md' },
+    { name: 'size', type: 'enum', options: ['xs', 'sm', 'md', 'lg'], default: 'md' },
     { name: 'pressed', label: 'pressed', type: 'bool', default: true },
     { name: 'neverFill', label: 'no fill', type: 'bool', default: false },
     background,
@@ -353,7 +407,7 @@ const progress: Spec = {
     { name: 'label', type: 'text', default: 'Save video' },
     { name: 'state', type: 'enum', options: ['rest', 'busy', 'done'], default: 'busy' },
     { name: 'progress', type: 'number', min: 0, max: 100, default: 45, unit: '%' },
-    { name: 'size', type: 'enum', options: ['sm', 'md', 'lg'], default: 'md' },
+    { name: 'size', type: 'enum', options: ['xs', 'sm', 'md', 'lg'], default: 'md' },
     { name: 'doneLabel', type: 'text', default: 'Saved' },
   ],
   render: (p) => {
@@ -637,7 +691,7 @@ const sideCode = (p: Props, astro: boolean): string => {
   const rows = sideSections(p).map((s) =>
     [`    {`, ...(s.title ? [`      title: '${s.title}',`] : []), `      items: [`, ...s.items.map((l) => `        { label: '${l.label}', href: '${l.href}'${l.icon ? `, icon: '${l.icon}'` : ''}${l.tab ? ', tab: true' : ''}${l.current ? ', current: true' : ''} },`), `      ],`, `    },`].join('\n'),
   );
-  const ground = p.ground === 'page' ? '  ground="#f4f7f9"' : `  tone="${p.ground}"`;
+  const ground = p.ground === 'glass' ? '  material="regular"' : p.ground === 'page' ? '  ground="#f4f7f9"' : `  tone="${p.ground}"`;
   return ['<SideNav', '  label="Docs"', ground, ...(p.compact ? [astro ? '  compact' : '  compact={isNarrow}'] : []), ...(p.marker !== 'fill' ? [`  marker="${p.marker}"`] : []), ...(n(p.height) !== 320 ? [astro ? `  style="height: ${p.height}px"` : `  style={{ height: ${p.height} }}`] : []), '  sections={[', ...rows, '  ]}', '/>'].join('\n');
 };
 const sideNavSpec: Spec = {
@@ -649,7 +703,8 @@ const sideNavSpec: Spec = {
     { name: 'current', label: 'current page', type: 'enum', options: ['first', 'second', 'none'], default: 'second' },
     { name: 'marker', type: 'enum', options: ['fill', 'glass', 'text'], default: 'fill' },
     { name: 'height', type: 'number', min: 200, max: 420, step: 10, default: 320, unit: 'px' },
-    { name: 'ground', type: 'enum', options: ['page', 'sky', 'mint', 'night'], default: 'page' },
+    // glass: the sidebar frosts what is behind it (material), like the docs' own sidebar.
+    { name: 'ground', type: 'enum', options: ['glass', 'page', 'sky', 'mint', 'night'], default: 'glass' },
   ],
   render: (p) => (
     // biome-ignore lint/a11y/noStaticElementInteractions: only stops the preview's links from navigating
@@ -659,7 +714,8 @@ const sideNavSpec: Spec = {
         marker={p.marker as 'fill'}
         label="Docs"
         ground={p.ground === 'page' ? 'var(--doc-page)' : undefined}
-        tone={p.ground === 'page' ? undefined : (p.ground as Tone)}
+        tone={p.ground === 'page' || p.ground === 'glass' ? undefined : (p.ground as Tone)}
+        material={p.ground === 'glass' ? 'regular' : undefined}
         sections={sideSections(p)}
         compact={Boolean(p.compact)}
         className="pg-sidenav"
@@ -750,6 +806,7 @@ const segmented: Spec = {
   controls: [
     { name: 'options', label: 'options (comma separated)', type: 'text', default: '720p, 1080p, 4K' },
     { name: 'shapes', label: 'video shapes', type: 'bool', default: false },
+    { name: 'size', type: 'enum', options: ['xs', 'sm', 'md', 'lg'], default: 'md' },
     { name: 'tray', type: 'bool', default: true },
     { name: 'asTabs', label: 'as tabs', type: 'bool', default: false },
     tones,
@@ -770,7 +827,7 @@ const segmented: Spec = {
     return (
       <Surface tone={p.asTabs ? undefined : (p.tone as Tone)} className="pg-stage" style={{ minHeight: 300, ...(p.asTabs ? light : {}) }}>
         <div className="pg-center">
-          <Segmented key={opts.map((o) => o.value).join()} label="Choose" options={opts} tray={b(p.tray)} />
+          <Segmented key={opts.map((o) => o.value).join()} label="Choose" options={opts} tray={b(p.tray)} size={s(p.size) as 'xs' | 'sm' | 'md' | 'lg'} />
         </div>
       </Surface>
     );
@@ -779,13 +836,13 @@ const segmented: Spec = {
     const opts = p.shapes
       ? ["{ value: '16:9', label: '16:9', thumb: [66, 38] }", "{ value: '1:1', label: '1:1', thumb: [50, 50] }", "{ value: '9:16', label: '9:16', thumb: [38, 62] }"]
       : s(p.options).split(',').map((o) => o.trim()).filter(Boolean).map((o) => `{ value: '${o}', label: '${o}' }`);
-    return onSurface(el('Segmented', [['label', 'Choose'], ['value', '{value}'], ['onValueChange', '{setValue}'], ['tray', b(p.tray), true], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]), p);
+    return onSurface(el('Segmented', [['label', 'Choose'], ['value', '{value}'], ['onValueChange', '{setValue}'], ['size', s(p.size), 'md'], ['tray', b(p.tray), true], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]), p);
   },
   astro: (p) => {
     const opts = p.shapes
       ? ["{ value: '16:9', label: '16:9', thumb: [66, 38] }", "{ value: '1:1', label: '1:1', thumb: [50, 50] }", "{ value: '9:16', label: '9:16', thumb: [38, 62] }"]
       : s(p.options).split(',').map((o) => o.trim()).filter(Boolean).map((o) => `{ value: '${o}', label: '${o}' }`);
-    return onSurface(el('Segmented', [['label', 'Choose'], ['tray', b(p.tray), true], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]), p);
+    return onSurface(el('Segmented', [['label', 'Choose'], ['size', s(p.size), 'md'], ['tray', b(p.tray), true], ['options', `{[\n    ${opts.join(',\n    ')},\n  ]}`]]), p);
   },
 };
 
@@ -1176,7 +1233,7 @@ const pane: Spec = {
           {...(empty ? { width: n(p.size), height: n(p.size) } : { fontSize: n(p.fontSize) })}
         >
           {empty ? null : (
-            <span className={p.plate ? 'lg-plate' : undefined} style={p.plate ? { padding: '4px 14px' } : { color: '#fff', textShadow: '0 1px 14px rgb(8 50 90 / .4)' }}>
+            <span className={p.plate ? 'lg-plate' : undefined} style={p.plate ? { padding: '4px 14px' } : { color: '#10202c', textShadow: '0 0 12px rgb(255 255 255 / .7)' }}>
               {s(p.text)}
             </span>
           )}

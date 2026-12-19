@@ -22,6 +22,7 @@ import { type Box, type Drop, type Frame, type Island, LIGHT, type Media, Render
 import { type Kind, REACH } from './shaders.ts';
 import { type Body, chase, ease, resting, SPRINGS, type Spring, still, stretched } from './springs.ts';
 import { blurInto } from './blur.ts';
+import { materialFrost } from './material.ts';
 
 export const DEFAULT_THEME: Theme = {
   ground: [
@@ -34,6 +35,8 @@ export const DEFAULT_THEME: Theme = {
   thread: [0.15, 0.47, 0.71],
   shadow: [0.14, 0.37, 0.57],
 };
+/** The page colour (--lg-page) when none is set: #f4f7f9. */
+const PAGE: RGB = [0.957, 0.969, 0.976];
 
 export interface SurfaceOptions {
   /** Most device pixels per CSS pixel the glass is drawn at. Default 2. */
@@ -612,6 +615,7 @@ export class Surface {
   }
 
   destroy(): void {
+    clearTimeout(this.inkRetry);
     awake.delete(this);
     for (const resolve of waiting.get(this) ?? []) resolve();
     waiting.delete(this);
@@ -657,8 +661,10 @@ export class Surface {
     const drop = /url\(\s*(['"]?)(.*?)\1\s*\)/.exec(css.getPropertyValue('--lg-backdrop'));
     this.backdropUrl = drop?.[2] ? new URL(drop[2], document.baseURI).href : null;
     // Frosted (--lg-backdrop-blur, in px) and tinted (--lg-backdrop-veil, a colour with alpha), like a sidebar.
-    this.backdropBlur = Math.max(0, Math.round(Number.parseFloat(css.getPropertyValue('--lg-backdrop-blur')) || 0));
-    this.backdropVeil = parseColorAlpha(css.getPropertyValue('--lg-backdrop-veil'));
+    // A material (data-material) sets both itself, veiled in the page colour, so it suits every tone.
+    const frost = materialFrost(this.host.getAttribute('data-material'), parseColor(css.getPropertyValue('--lg-page'), PAGE));
+    this.backdropBlur = frost ? frost.blur : Math.max(0, Math.round(Number.parseFloat(css.getPropertyValue('--lg-backdrop-blur')) || 0));
+    this.backdropVeil = frost ? frost.veil : parseColorAlpha(css.getPropertyValue('--lg-backdrop-veil'));
     const milk = css.getPropertyValue('--lg-milk').trim();
     this.theme.milk = milk === '' || milk === 'auto' ? -1 : clamp(num(milk, 1), 0, 1);
     const is = (name: string, word: string): boolean => css.getPropertyValue(name).trim() === word;
@@ -825,6 +831,8 @@ export class Surface {
 
   /** When small glass last checked its ink against the ground (ms). */
   private inkAt = 0;
+  /** A check of the inks waiting for the picture behind the glass to load. */
+  private inkRetry = 0;
 
   /** How light the ground is at a point of the surface (its gradient or backdrop, and what is painted), 0 to 1. */
   /** Reads of the painted layer left in this check (each one waits for the GPU). */
@@ -842,17 +850,23 @@ export class Surface {
     if (this.backdropUrl) {
       const r = this.host.getBoundingClientRect();
       const seen = this.renderer.backdropColor(this.backdropUrl, r.left + this.host.clientLeft + x, r.top + this.host.clientTop + y, [innerWidth, innerHeight]);
-      if (seen) {
-        const v = this.backdropVeil;
-        c = mixRGB(seen, [v[0], v[1], v[2]], v[3]);
-      }
+      // The picture hasn't loaded: what is behind the glass isn't known yet (NaN), so nothing is decided on it.
+      if (!seen) return Number.NaN;
+      const v = this.backdropVeil;
+      c = mixRGB(seen, [v[0], v[1], v[2]], v[3]);
     }
     // What is painted there, topmost first: a box's own colour, or one pixel of a picture, read through a
     // tiny canvas of its own (the painted layer itself stays on the GPU).
     for (let i = this.paints.length - 1; i >= 0; i--) {
       const p = this.paints[i] as Paint;
       const b = p.body;
-      if (!b || p.tray || p.level < 0.5 || Math.abs(b.x - x) >= b.w || Math.abs(b.y - y) >= b.h) continue;
+      if (!b || p.level < 0.5 || Math.abs(b.x - x) >= b.w || Math.abs(b.y - y) >= b.h) continue;
+      // A tray counts too: the soft white plate under a Segmented's options (drawn at 34%, see drawPaint)
+      // is what its glass shows.
+      if (p.tray) {
+        c = mixRGB(c, [1, 1, 1], 0.34 * p.alpha);
+        continue;
+      }
       const el = p.el;
       const media = el instanceof HTMLImageElement || el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement;
       if (!media) {
@@ -887,8 +901,23 @@ export class Surface {
   }
 
   /**
-   * Small glass (bars, buttons) flips its ink to suit what is behind it, as Apple's does: light ink over
-   * dark ground, dark ink over light. Big glass (menus, sidebars) keeps its tone's ink.
+   * How light the glass itself looks over a ground of lightness `ground` (0 to 1): the shader lays white
+   * over what it bends in proportion to its milk (auto: milkier over light ground), and pale glass more.
+   * Labels sit on the glass, not on the ground, so their ink is chosen against this.
+   */
+  private glassLight(ground: number, pale: boolean, kind: string): number {
+    const s = clamp((ground - 0.12) / (0.6 - 0.12), 0, 1);
+    const milk = this.theme.milk !== undefined && this.theme.milk >= 0 ? this.theme.milk : 0.3 + 0.7 * s * s * (3 - 2 * s);
+    // How much white each kind lays over what it shows, as the shader does: frost the most, clear the least.
+    const base = kind === 'frost' ? 0.64 : kind === 'clear' ? 0.15 : 0.42;
+    const white = (base + (pale ? 0.3 : 0)) * milk;
+    return ground + (1 - ground) * Math.min(1, white);
+  }
+
+  /**
+   * Glass flips its ink to suit what is behind it, as Apple's does: light ink over dark glass, dark ink
+   * over light. It is judged at its middle and four points around it, so one spot (a dark tree line under
+   * a small thumb, a bright patch under a menu) doesn't decide for all of it.
    */
   private inks(): void {
     if (!this.effects.ink) {
@@ -899,28 +928,62 @@ export class Surface {
       return;
     }
     const now = performance.now();
-    if (now - this.inkAt < 300) return;
+    // At most one look every 300ms; a look skipped (the page scrolling, the glass moving) is taken when
+    // that time is up, so the inks always fit where the glass came to rest.
+    if (now - this.inkAt < 300) {
+      this.inkSoon(300 - (now - this.inkAt));
+      return;
+    }
     this.inkAt = now;
-    this.reads = 4;
+    this.reads = 8;
+    // The first look is taken while the page is still settling (layout, fonts, the picture behind): it is
+    // checked again shortly after, and so is any look that changed an ink, until the inks hold.
+    let retry = this.first;
     for (const p of this.pieces) {
       const box = p.now;
       let want: 'light' | 'dark' | null = null;
-      if (box && box.h <= 32 && p.level > 0.5 && !p.el.classList.contains('lg-lit') && !['thread', 'text'].includes(p.el.getAttribute('data-glass') ?? '')) {
+      if (box && p.level > 0.5 && !p.el.classList.contains('lg-lit') && !['thread', 'text'].includes(p.el.getAttribute('data-glass') ?? '')) {
         if (!p.ink) {
           const [r, g, b] = parseColor(getComputedStyle(p.el).color, [0, 0, 0]);
           p.inkLight = 0.3 * r + 0.55 * g + 0.15 * b > 0.5;
         }
-        const light = this.groundLight(box.x, box.y);
-        if (light < 0.36 && !p.inkLight) want = 'light';
-        else if (light > 0.58 && p.inkLight) want = 'dark';
-        else if (p.ink && light >= 0.36 && light <= 0.58) want = p.ink;
+        // Its middle and four points around it. Glass bends in what lies near it (up to ~38px past its
+        // edge), so small glass is judged on that neighbourhood too, not on the one point under its middle.
+        const dx = Math.max(box.w / 2, 18);
+        const dy = Math.max(box.h / 2, 18);
+        const points: [number, number][] = [[box.x, box.y], [box.x - dx, box.y - dy], [box.x + dx, box.y - dy], [box.x - dx, box.y + dy], [box.x + dx, box.y + dy]];
+        const ground = points.reduce((n, [x, y]) => n + this.groundLight(x, y), 0) / points.length;
+        if (Number.isNaN(ground)) {
+          // Not known yet: keep the ink it has, and look again soon (a surface at rest draws no frames).
+          retry = true;
+          continue;
+        }
+        // Its kind: its own, else its group's (a toolbar's group of frost).
+        const own = p.el.getAttribute('data-glass') ?? '';
+        const kind = own || p.el.closest('[data-glass-group]')?.getAttribute('data-glass-group') || 'glass';
+        const light = this.glassLight(ground, p.el.hasAttribute('data-glass-pale'), kind);
+        if (light < 0.42 && !p.inkLight) want = 'light';
+        else if (light > 0.56 && p.inkLight) want = 'dark';
+        else if (p.ink && light >= 0.42 && light <= 0.56) want = p.ink;
       }
       if (want !== (p.ink ?? null)) {
         if (want) p.el.setAttribute('data-lg-ink', want);
         else p.el.removeAttribute('data-lg-ink');
         p.ink = want;
+        retry = true;
       }
     }
+    if (retry) this.inkSoon(400);
+  }
+
+  /** Looks at the inks again in `ms`, even if nothing is moving then (a surface at rest draws no frames). */
+  private inkSoon(ms: number): void {
+    if (this.inkRetry) return;
+    this.inkRetry = setTimeout(() => {
+      this.inkRetry = 0;
+      this.inkAt = 0;
+      this.wake();
+    }, ms) as unknown as number;
   }
 
   /** Notes where the pointer is, in the surface's coordinates. */
@@ -1177,9 +1240,11 @@ export class Surface {
       // A drop that is gone, or melted into its anchor, drains of colour.
       const fill = !on || attr === 'off' ? 0 : attr !== null && attr !== '' && attr !== 'true' ? clamp(num(attr, 0), 0, 1) : attr !== null || pressedOn(p.el) ? 1 : 0;
       const red = p.el.getAttribute('data-glass-tone') === 'danger' ? 1 : 0;
+      // A fill that answers a press (a confirm turning red) comes at once; a toggle's pours in slowly.
+      const fast = p.el.hasAttribute('data-glass-fill-fast');
       for (const [key, want, up, down] of [
         ['level', on, 9, 22],
-        ['fill', fill, 9, 9],
+        ['fill', fill, fast ? 45 : 9, 9],
         ['red', red, 20, 20],
       ] as const) {
         const now = p[key];
@@ -1763,9 +1828,12 @@ export class Surface {
     const r = (v: number): number => Math.round(v * 100) / 100;
     // Ripples on filling glass move with the clock, everywhere at once.
     const ripples = islands.some((i) => ((i.flood ?? 0) > 0 && (i.flood ?? 0) < 1) || i.drops.some((d) => (d.fill ?? 0) > 0.001 && (d.fill ?? 0) < 0.999));
+    // Whether anything is painted is part of it too: when the last picture goes, the layer goes with it
+    // (paintLayer drops it without marking it changed), and the whole surface must be drawn without it.
     const whole = [
       this.width, this.height, scale, light.map(r), glow ? glow.map(r) : 0, ripples ? r(this.clock) : 0,
       backdrop ? [backdrop.offset.map(r), backdrop.viewport, backdrop.blur, backdrop.veil] : 0,
+      this.layer ? 1 : 0,
     ].join('|');
     const looks: string[] = [];
     const bounds: ([number, number, number, number] | null)[] = [];

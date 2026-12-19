@@ -29,6 +29,8 @@ interface Props {
   /** A flat colour behind the list (the page's), so only the drops show as glass. */
   ground?: string;
   tone?: 'sky' | 'dusk' | 'mint' | 'night';
+  /** A panel material for the list: the page backdrop blurred and veiled in the page colour (see Surface). */
+  material?: 'thin' | 'regular' | 'thick';
   /** How the current page is marked: fill (default), glass or text. */
   marker?: Marker;
   /** Items melt as they scroll to an edge with more past it: true or 'soft' (default), 'hard', 'dim' or false. */
@@ -38,11 +40,11 @@ interface Props {
   class?: string;
   id?: string;
 }
-const { sections, label, ground, tone, marker = 'fill', edge = true, compact = false, class: className, id } = Astro.props;
+const { sections, label, ground, tone, material, marker = 'fill', edge = true, compact = false, class: className, id } = Astro.props;
 const drop = (on?: boolean) => markerAttrs(marker, Boolean(on), false);
 ---
 <nav id={id} class:list={['lg-sidenav', className]} aria-label={label} data-marker={marker} data-compact={compact ? '' : undefined}>
-  <ScrollArea ground={ground} tone={tone} label={label} edge={edge}>
+  <ScrollArea ground={ground} tone={tone} material={material} label={label} edge={edge}>
     <div class="lg-sidenav-list" data-glass-group="glass" data-glass-merge="12">
       <span class="lg-sidenav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true"></span>
       {sections.map((s) => (

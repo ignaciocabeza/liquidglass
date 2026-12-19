@@ -7,9 +7,9 @@
   padding: 14px clamp(12px, 3vw, 28px) 16px;
   overflow: hidden;
 }
-.ve-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
+.ve-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
 .ve-top-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.ve-shape .lg-segment { min-width: 58px; height: 44px; font-size: 13px; }
+.ve-shape .lg-segment { min-width: 58px; font-size: 13px; }
 .ve-stage { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; container-type: size; }
 .ve-frame { flex: none; }
 .ve-frame { position: relative; transition: none; }

@@ -7,7 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "shots": "node scripts/shoot.mjs"
+    "shots": "node scripts/shoot.mjs",
+    "check:playgrounds": "node scripts/check-playgrounds.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",

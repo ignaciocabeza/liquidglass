@@ -1,69 +1,68 @@
 ---
-// The docs pages: the site header, a sidebar with every component and a
-// search, and the page beside it.
-import { GlassText, SideNav, Surface } from '@ignaciocabeza/liquidglass/astro';
+// The docs pages: the site header, a sidebar with every page in named groups,
+// the page in a frosted panel, and an "On this page" rail beside it.
+import { SideNav } from '@ignaciocabeza/liquidglass/astro';
 import { DOCS, GROUPS } from '../docs/catalog.ts';
-import { guides } from '../docs/pages.ts';
+import { examples, guides } from '../docs/pages.ts';
 import Site from './Site.astro';
 
 interface Props {
   title: string;
   description?: string;
-  /** The page's title in glass letters, on the photo above the panel (component pages). */
-  heading?: string;
-  /** Links to the pages before and after, as glass buttons on the photo below the panel. */
+  /** Links to the pages before and after, as cards on the photo under the panel (component pages). */
   pager?: { prev?: { label: string; href: string }; next?: { label: string; href: string } };
+  /** The "On this page" rail beside the panel, built from the page's h2 headings. Default true. */
+  rail?: boolean;
+  /** The sidebar with every page. Default true; the overview goes without, one centred column. */
+  sidebar?: boolean;
 }
-const { title, description, heading, pager } = Astro.props;
+const { title, description, pager, sidebar = true } = Astro.props;
+const rail = sidebar && Astro.props.rail !== false;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const path = Astro.url.pathname;
 const guideList = guides(base);
 const link = (label: string, href: string) => ({ label, href, current: path === href });
-// The groups show as gaps in the list, without titles.
+// Each group has its name over it, so a page is found by reading, not counting gaps.
 const sections = [
-  { items: guideList.map((g) => link(g.label, g.href)) },
+  { title: 'Get started', items: guideList.map((g) => link(g.label, g.href)) },
   ...GROUPS.map((group) => ({
+    title: group,
     items: DOCS.filter((d) => d.group === group).map((d) => link(d.name, `${base}components/${d.slug}/`)),
   })),
+  // The examples too, so a phone (where the header has no room for its nav) still reaches them.
+  { title: 'Examples', items: examples(base).map((e) => link(e.label, e.href)) },
 ];
 ---
 <Site title={title} description={description}>
-  <div class="docs">
+  <div class:list={['docs', { 'has-rail': rail, 'no-side': !sidebar }]}>
+    {sidebar && (
     <aside class="side" aria-label="Documentation">
-      <button type="button" class="side-browse" id="side-browse" aria-expanded="false" aria-controls="side-list">Browse components</button>
-      <SideNav id="side-list" class="side-scroll" label="Documentation pages" marker="glass" sections={sections} />
-      <script is:inline>
-        // The sidebar keeps its scroll from page to page, set before it is drawn (no jump).
-        try {
-          const view = document.querySelector('#side-list .lg-scroll-view');
-          const at = sessionStorage.getItem('lg-docs-side');
-          if (view && at) view.scrollTop = Number(at);
-          // …and the page you are on is in view, also before it is drawn.
-          const current = view?.querySelector('.lg-sidenav-item[aria-current]');
-          if (view && current) {
-            const top = current.offsetTop - view.scrollTop;
-            if (top < 0 || top + current.offsetHeight > view.clientHeight) view.scrollTop = current.offsetTop - view.clientHeight / 3;
-          }
-          addEventListener('pagehide', () => sessionStorage.setItem('lg-docs-side', String(view?.scrollTop ?? 0)));
-        } catch {}
-      </script>
+      <button type="button" class="side-browse" id="side-browse" aria-expanded="false" aria-controls="side-list">Browse the docs</button>
+      <SideNav id="side-list" class="side-scroll" label="Documentation pages" marker="glass" material="regular" sections={sections} />
     </aside>
-    <div class="docs-main">
-      {heading && (
-        <Surface class="page-title">
-          <h1><GlassText>{heading}</GlassText></h1>
-        </Surface>
-      )}
-      <main class="page"><div class="page-scroll"><slot /></div></main>
+    )}
+    <div class="docs-col">
+      <main class="page">
+        <div class="page-scroll">
+          <slot />
+        </div>
+      </main>
       {pager && (
-        <Surface as="nav" class="page-pager" aria-label="More components">
-          {pager.prev ? <a class="lg-button" data-glass="" href={pager.prev.href} rel="prev"><span aria-hidden="true">‹</span> {pager.prev.label}</a> : <span></span>}
-          {pager.next ? <a class="lg-button" data-glass="" href={pager.next.href} rel="next">{pager.next.label} <span aria-hidden="true">›</span></a> : <span></span>}
-        </Surface>
+        <nav class="doc-pager" aria-label="More components">
+          {pager.prev ? <a class="prev" href={pager.prev.href} rel="prev"><small>‹ Previous</small>{pager.prev.label}</a> : <span></span>}
+          {pager.next ? <a class="next" href={pager.next.href} rel="next"><small>Next ›</small>{pager.next.label}</a> : <span></span>}
+        </nav>
       )}
     </div>
+    {rail && (
+      <nav class="rail" aria-labelledby="rail-title">
+        <p class="rail-title" id="rail-title">On this page</p>
+        <ol class="rail-list"></ol>
+      </nav>
+    )}
   </div>
   <script>
     import '../scripts/sidebar.ts';
+    import '../scripts/rail.ts';
   </script>
 </Site>

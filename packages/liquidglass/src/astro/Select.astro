@@ -15,11 +15,13 @@ interface Props {
   tone?: 'sky' | 'dusk' | 'mint' | 'night';
   /** How the chosen option is marked: fill (default), glass or text. */
   marker?: 'fill' | 'glass' | 'text';
+  /** The pill's height: xs 36px, sm 44px (default), md 56px, lg 64px. */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   class?: string;
   id?: string;
   style?: string;
 }
-const { options, value, label, tone, marker, class: className, id, style } = Astro.props;
+const { options, value, label, tone, marker, size, class: className, id, style } = Astro.props;
 const current = options.find((o) => o.value === value) ?? options[0];
 ---
 <Nav
@@ -31,5 +33,6 @@ const current = options.find((o) => o.value === value) ?? options[0];
   label={label}
   tone={tone}
   marker={marker}
+  size={size}
   items={[{ label: current?.label ?? '', mark: false, items: options.map((o) => ({ label: o.label, value: o.value, current: o.value === current?.value })) }]}
 />

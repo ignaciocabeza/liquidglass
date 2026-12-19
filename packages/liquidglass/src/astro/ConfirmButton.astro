@@ -12,7 +12,7 @@ type Props = Omit<import('./Button.astro').Props, 'tone' | 'fill' | 'toggle'> & 
 };
 const { confirmLabel = 'Delete?', confirmAria = 'Press again to confirm', wait = 3500, class: className, ...rest } = Astro.props;
 ---
-<Button bare {...rest} class:list={['lg-confirm', className]} tone="danger" data-lg="confirm" data-state="calm" data-lg-ask={confirmAria} data-lg-wait={wait}>
+<Button bare {...rest} class:list={['lg-confirm', className]} tone="danger" data-glass-fill-fast data-lg="confirm" data-state="calm" data-lg-ask={confirmAria} data-lg-wait={wait}>
   <span data-lg-when="calm" data-on><slot /></span>
   <span data-lg-when="sure">{confirmLabel}</span>
 </Button>

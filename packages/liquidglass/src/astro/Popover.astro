@@ -9,13 +9,15 @@ interface Props {
   /** Where the panel opens. Default auto: below when it fits, else above. */
   side?: 'auto' | 'top' | 'bottom';
   kind?: 'frost' | 'glass';
+  /** Height on the controls' scale: xs 36, sm 44, md 56 (default), lg 64 px. */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   open?: boolean;
   class?: string;
 }
-const { label = 'Menu', align = 'end', side = 'auto', kind = 'frost', open = false, class: className } = Astro.props;
+const { label = 'Menu', align = 'end', side = 'auto', kind = 'frost', size, open = false, class: className } = Astro.props;
 ---
 <div class:list={['lg-popover', className]} data-glass-group={kind} data-glass-merge="8" data-lg="expand" data-lg-autoclose data-open={open ? '' : undefined}>
-  <button type="button" class="lg-button" data-glass={kind} data-shape="round" data-glass-anchor data-lg-trigger aria-label={label} aria-haspopup="menu" aria-expanded={String(open)}>
+  <button type="button" class="lg-button" data-glass={kind} data-shape="round" data-size={size && size !== 'md' ? size : undefined} data-glass-anchor data-lg-trigger aria-label={label} aria-haspopup="menu" aria-expanded={String(open)}>
     <span>{Astro.slots.has('trigger') ? <slot name="trigger" /> : <Icon name="more" />}</span>
   </button>
   <div class="lg-panel" role="menu" data-glass={kind} data-lg-item data-glass-hidden={open ? undefined : ''} data-align={align === 'start' ? 'start' : undefined} data-side={side === 'auto' ? undefined : side}>

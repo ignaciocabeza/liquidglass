@@ -5,8 +5,10 @@ import type { HTMLAttributes } from 'astro/types';
 
 interface Props extends HTMLAttributes<'button'> {
   tone?: 'accent';
+  /** Its height: xs 36px, sm 44px (default), md 56px, lg 64px. */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   dialog?: string;
 }
-const { tone, dialog, class: className, ...rest } = Astro.props;
+const { tone, size, dialog, class: className, ...rest } = Astro.props;
 ---
-<button type="button" class:list={['lg-btn', className]} data-tone={tone} data-lg-dialog={dialog} {...rest}><slot /></button>
+<button type="button" class:list={['lg-btn', className]} data-tone={tone} data-size={size && size !== 'sm' ? size : undefined} data-lg-dialog={dialog} {...rest}><slot /></button>

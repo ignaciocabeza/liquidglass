@@ -3,7 +3,7 @@ import { type Marker, markerAttrs } from '../core/nav.ts';
 import type { IconName } from '../core/icons.ts';
 import { setCompact, sideNav } from '../core/sidenav.ts';
 import { ScrollArea } from './scroll.tsx';
-import { Icon, type Tone, useIsoLayoutEffect } from './surface.tsx';
+import { Icon, type Material, type Tone, useIsoLayoutEffect } from './surface.tsx';
 
 export interface SideNavLink {
   label: string;
@@ -27,6 +27,8 @@ export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   /** A flat colour behind the list (the page's), so only the drops show as glass. */
   ground?: string;
   tone?: Tone;
+  /** A panel material for the list: the page backdrop blurred and veiled in the page colour (see Surface). */
+  material?: Material;
   /** How the current page is marked: fill (default), glass or text. */
   marker?: Marker;
   /** Items melt as they scroll to an edge with more past it: true or 'soft' (default), 'hard', 'dim' or false. */
@@ -39,7 +41,7 @@ export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
  * A side navigation of liquid glass: links in sections, in a list that scrolls.
  * The page you are on sits on a filled drop; a drop slides to the link you point at.
  */
-export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav({ sections, label, ground, tone, marker = 'fill', edge = true, compact = false, className, ...rest }, ref) {
+export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav({ sections, label, ground, tone, material, marker = 'fill', edge = true, compact = false, className, ...rest }, ref) {
   const root = useRef<HTMLElement>(null);
   useImperativeHandle(ref, () => root.current as HTMLElement);
   const shape = sections.map((s) => `${s.title}[${s.items.map((l) => `${l.href}${l.current ? '*' : ''}`).join()}]`).join();
@@ -51,7 +53,7 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav({ 
   }, [compact]);
   return (
     <nav ref={root} className={['lg-sidenav', className].filter(Boolean).join(' ')} aria-label={label} data-marker={marker} {...rest}>
-      <ScrollArea ground={ground} tone={tone} label={label} edge={edge}>
+      <ScrollArea ground={ground} tone={tone} material={material} label={label} edge={edge}>
         <div className="lg-sidenav-list" data-glass-group="glass" data-glass-merge="12">
           <span className="lg-sidenav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true" />
           {sections.map((s, i) => (

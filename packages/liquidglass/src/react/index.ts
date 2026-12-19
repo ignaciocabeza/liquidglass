@@ -59,7 +59,7 @@ export {
   GlassText,
   type GlassTextProps,
 } from './more.tsx';
-export { Surface, type SurfaceProps, Icon, type IconProps, type Tone, useSurface } from './surface.tsx';
+export { Surface, type SurfaceProps, Icon, type IconProps, type Material, type Size, type Tone, useSurface } from './surface.tsx';
 export type { TimelineClip } from '../core/timeline.ts';
 export type { IconName } from '../core/icons.ts';
 export { Sound, type SoundProps, Take, type TakeProps } from './sound.tsx';

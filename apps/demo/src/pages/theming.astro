@@ -23,39 +23,39 @@ const initial: [string, string, string][] = [
 
     <h2 id="colour">Using colour</h2>
     <ul>
-      <li>Tint only the primary action: one filled button, such as Buy or View bag. When everything is tinted nothing stands out.</li>
+      <li>Tint only the main action, with one filled button such as Buy or View bag. When everything is tinted, nothing stands out.</li>
       <li>Put colour in the content, not in the glass. The glass takes its colour from what is behind it.</li>
     </ul>
     <p>More in <a href={`${base}guidelines/#tint`}>Guidelines</a>.</p>
 
     <h2 id="foundations">Foundations</h2>
-    <p>The design tokens, all CSS custom properties. The colours are the ones the playground above shows.</p>
+    <p>The design tokens are all CSS custom properties. The colours below are the ones the playground above uses.</p>
     <h3>Colour</h3>
     <TokenList client:load initial={initial} />
     <h3>Type, radius and size</h3>
     <div class="grid">
-      <figure class="tile m" style="margin:0"><div class="spec"><span style="font-weight:700;font-size:clamp(26px,4vw,40px)">Beach weekend</span></div><figcaption><h3>Title</h3><p>M PLUS Rounded 1c, 700 (the font is yours to load; see Use it)</p></figcaption></figure>
+      <figure class="tile m" style="margin:0"><div class="spec"><span style="font-weight:700;font-size:clamp(26px,4vw,40px)">Beach weekend</span></div><figcaption><h3>Title</h3><p>M PLUS Rounded 1c, 700. You load the font yourself: see Getting started.</p></figcaption></figure>
       <figure class="tile s" style="margin:0"><div class="spec"><span style="font-size:16px">Save video</span></div><figcaption><h3>Button text</h3><p>16 px, 500</p></figcaption></figure>
       <figure class="tile s" style="margin:0"><div class="spec"><span style="font-size:13px">Slow morning</span></div><figcaption><h3>Small label</h3><p>13 px, 500</p></figcaption></figure>
       {[[10, 'Clip', '--lg-radius-clip'], [20, 'Selection pane', '--lg-radius-pane'], [22, 'Picture, menu', '--lg-radius-panel'], [28, 'Button', 'round']].map(([r, n, t]) => (
         <figure class="tile s" style="margin:0"><div class="spec"><div class="box" style={`width:104px;height:60px;border-radius:${r}px`}></div></div><figcaption><h3>Radius {r}</h3><p>{n} · <code>{t}</code></p></figcaption></figure>
       ))}
-      {[[56, 'Button', '--lg-size'], [48, 'Clip strip', ''], [40, 'Toolbar button', ''], [26, 'Object line, live', '']].map(([h, n, t]) => (
+      {[[56, 'Button', '--lg-size'], [48, 'Clip strip', ''], [40, 'Toolbar button', ''], [26, 'Thread, as a pill', '']].map(([h, n, t]) => (
         <figure class="tile s" style="margin:0"><div class="spec"><div class="box" style={`width:112px;height:${h}px;border-radius:28px;display:grid;place-items:center`}>{h}</div></div><figcaption><h3>Height {h}</h3><p>{n}{t && <Fragment> · <code>{t}</code></Fragment>}</p></figcaption></figure>
       ))}
     </div>
 
     <h2 id="effects">Effects</h2>
-    <p>Set these on a surface, or on <code>:root</code> for all of them. Turn effects off for a calmer surface, such as an editor.</p>
+    <p>Set these on a surface, or on <code>:root</code> for every surface. Turn effects off for a calmer look, such as in an editor.</p>
     <div class="props-wrap"><table class="props">
       <thead><tr><th>Property</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td><code>--lg-milk</code></td><td><code>auto</code> (default): lighter over a light background, darker over a dark one. Or a number from 0 (clear) to 1 (milky).</td></tr>
-        <tr><td><code>--lg-lean: none</code></td><td>The glass no longer leans toward the mouse, and its highlight stays put.</td></tr>
-        <tr><td><code>--lg-glow: none</code></td><td>A press no longer lights the glass from within.</td></tr>
-        <tr><td><code>--lg-ink-flip: none</code></td><td>Labels keep their tone's ink instead of flipping light or dark to suit what is behind them.</td></tr>
-        <tr><td><code>--lg-clear-dim</code></td><td>How much small clear glass dims bright pictures under it, so its symbols stay legible: 1 (default) to 0. Big clear glass, and frames such as <code>Pane</code>, never dim.</td></tr>
-        <tr><td><code>--lg-recede: none</code></td><td>The glass no longer recedes while the window is in the background.</td></tr>
+        <tr><td><code>--lg-milk</code></td><td>How milky the glass is. <code>auto</code>, the default, makes it lighter over a light background and darker over a dark one. A number sets it, from 0 for clear to 1 for milky.</td></tr>
+        <tr><td><code>--lg-lean: none</code></td><td>Stops the glass from leaning toward the pointer. Its highlight stays in place.</td></tr>
+        <tr><td><code>--lg-glow: none</code></td><td>Stops the glass from lighting up when it is pressed.</td></tr>
+        <tr><td><code>--lg-ink-flip: none</code></td><td>Labels keep the tone's text colour, instead of turning light or dark to suit what is behind them.</td></tr>
+        <tr><td><code>--lg-clear-dim</code></td><td>How much small clear glass dims a bright picture under it, so its symbols stay readable. It goes from 1, the default, to 0. Big clear glass, and frames such as <code>Pane</code>, never dim.</td></tr>
+        <tr><td><code>--lg-recede: none</code></td><td>Stops the glass from turning duller while the window is in the background.</td></tr>
       </tbody>
     </table></div>
 

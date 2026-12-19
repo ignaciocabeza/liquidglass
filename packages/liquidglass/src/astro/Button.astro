@@ -6,7 +6,8 @@ interface Props extends Omit<HTMLAttributes<'button'>, 'hidden'> {
   /** The kind of glass under it. Default glass. */
   kind?: 'glass' | 'frost' | 'clear';
   shape?: 'pill' | 'round';
-  size?: 'sm' | 'md' | 'lg';
+  /** Its height: xs 36px, sm 44px, md 56px (default), lg 64px. */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** Fills with the danger colour instead of the accent. */
   tone?: 'accent' | 'danger';
   pale?: boolean;

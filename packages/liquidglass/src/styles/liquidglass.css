@@ -38,6 +38,7 @@
   /* Frosted backdrop: blur it (px) and tint it (a colour with alpha), like a sidebar over a wallpaper. */
   --lg-backdrop-blur: 0;
   --lg-backdrop-veil: transparent;
+  /* The page's own colour. Materials (data-material) veil the backdrop in it, so set it to match your page. */
   --lg-page: #f4f7f9;
   --lg-font: "M PLUS Rounded 1c", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
   --lg-size: 56px;
@@ -65,6 +66,7 @@
   --lg-accent-hi: #1a6fae;
   --lg-thread: #2678b5;
   --lg-shadow: #245e91;
+  --lg-page: #f4f7f9;
 }
 .lg-surface[data-tone="dusk"],
 .lg-tone[data-tone="dusk"] {
@@ -78,6 +80,7 @@
   --lg-accent-hi: #a2507f;
   --lg-thread: #a05582;
   --lg-shadow: #5d3d66;
+  --lg-page: #fbf4f0;
 }
 .lg-surface[data-tone="mint"],
 .lg-tone[data-tone="mint"] {
@@ -91,6 +94,7 @@
   --lg-accent-hi: #23876c;
   --lg-thread: #2b8b70;
   --lg-shadow: #1d5c4b;
+  --lg-page: #f2f9f6;
 }
 .lg-surface[data-tone="night"],
 .lg-tone[data-tone="night"] {
@@ -109,6 +113,7 @@
   --lg-marker-ink: #0e2d52;
   --lg-thread: #6aa8e0;
   --lg-shadow: #050a18;
+  --lg-page: rgb(16 23 42);
   /* Before the glass draws: a dark see-through pill, as the glass will look, not a light one. */
   --lg-glass-fallback: rgb(255 255 255 / 0.1);
   --lg-glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.32), 0 3px 10px rgb(0 0 0 / 0.3);
@@ -136,6 +141,40 @@
   background-repeat: no-repeat;
   -webkit-tap-highlight-color: transparent;
 }
+/* Materials for panels (data-material): the page backdrop blurred and veiled in the page colour, like
+   Apple's thin, regular and thick materials. The glass draws them from these numbers (core/material.ts:
+   change both together); until it draws, and without WebGL, the same frost in CSS shows the page behind
+   the panel through a blur. So the page itself shows the backdrop picture, as --lg-backdrop expects. */
+.lg-surface[data-material] {
+  --lg-material-blur: 28px;
+  --lg-material-veil: 60%;
+  background: color-mix(in srgb, var(--lg-page) var(--lg-material-veil), transparent);
+  -webkit-backdrop-filter: blur(var(--lg-material-blur));
+  backdrop-filter: blur(var(--lg-material-blur));
+}
+.lg-surface[data-material="thin"] {
+  --lg-material-blur: 12px;
+  --lg-material-veil: 35%;
+}
+.lg-surface[data-material="thick"] {
+  --lg-material-blur: 40px;
+  --lg-material-veil: 86%;
+}
+/* A tone on the panel itself still lets the page backdrop through: the tone gives its colours and page colour. */
+.lg-surface[data-material][data-tone] {
+  --lg-backdrop: inherit;
+}
+/* Content scrolling to the edge of a material panel melts into the page colour. */
+.lg-scroll[data-material] {
+  --lg-scroll-edge-tint: var(--lg-page);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lg-surface[data-material] {
+    background: var(--lg-page);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 /* Small glass flips its ink to suit the ground behind it (set by the surface). */
 .lg-surface [data-lg-ink="light"]:not(.lg-lit) {
   --lg-ink: #f4f7fb;
@@ -145,6 +184,16 @@
 .lg-surface [data-lg-ink="dark"]:not(.lg-lit) {
   --lg-ink: #10202c;
   --lg-ink-soft: #43525e;
+  color: #10202c;
+}
+/* Labels that sit on a separate drop take the ink picked for that drop: a Segmented's chosen option on
+   its thumb, a Slider's icon on its knob of glass. */
+.lg-segmented:has(> .lg-thumb[data-lg-ink="light"]) > .lg-segment[aria-checked="true"],
+.lg-slider:has(> .lg-slider-glass[data-lg-ink="light"]) > .lg-slider-knob {
+  color: #f4f7fb;
+}
+.lg-segmented:has(> .lg-thumb[data-lg-ink="dark"]) > .lg-segment[aria-checked="true"],
+.lg-slider:has(> .lg-slider-glass[data-lg-ink="dark"]) > .lg-slider-knob {
   color: #10202c;
 }
 /* When the window is in the background its glass recedes, as Apple's does (--lg-recede: none turns it off). */
@@ -238,6 +287,11 @@
 .lg-button[data-shape="round"] {
   width: var(--lg-size);
   padding: 0;
+}
+.lg-button[data-size="xs"] {
+  --lg-size: 36px;
+  padding: 0 14px;
+  font-size: 13px;
 }
 .lg-button[data-size="sm"] {
   --lg-size: 44px;
@@ -393,12 +447,26 @@
 
 /* ---------- one of several ---------- */
 .lg-segmented {
+  /* Its whole height (--lg-seg-h) is the size: the options fill it less the padding around them.
+     Its own property, not --lg-size, which is inherited and would resize buttons put inside it. */
+  --lg-seg-h: 56px;
+  --lg-seg-pad: 4px;
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px;
+  padding: var(--lg-seg-pad);
   border-radius: 40px;
+}
+.lg-segmented[data-size="xs"] {
+  --lg-seg-h: 36px;
+  --lg-seg-pad: 3px;
+}
+.lg-segmented[data-size="sm"] {
+  --lg-seg-h: 44px;
+}
+.lg-segmented[data-size="lg"] {
+  --lg-seg-h: 64px;
 }
 .lg-tray {
   position: absolute;
@@ -420,7 +488,7 @@
   place-items: center;
   box-sizing: border-box;
   min-width: 72px;
-  height: 56px;
+  height: calc(var(--lg-seg-h) - 2 * var(--lg-seg-pad));
   margin: 0;
   padding: 0 14px;
   border: 0;
@@ -434,16 +502,44 @@
 .lg-segment[aria-checked="true"] {
   font-weight: 700;
 }
+/* Small enough that an option with only an icon is about as wide as it is tall. */
+.lg-segmented[data-size="xs"] .lg-segment {
+  min-width: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.lg-segmented[data-size="sm"] .lg-segment {
+  min-width: 60px;
+  padding: 0 12px;
+}
+.lg-segmented[data-size="lg"] .lg-segment {
+  min-width: 80px;
+  padding: 0 18px;
+  font-size: 16px;
+}
 
 /* ---------- slider ---------- */
 .lg-slider {
   --lg-value: 0.5;
-  --lg-knob: 46px;
+  /* On the controls' scale: md by default, 56px tall with a 48px knob. */
+  --lg-knob: 48px;
   position: relative;
   display: block;
   justify-self: stretch;
   min-width: 160px;
-  height: 52px;
+  height: 56px;
+}
+.lg-slider[data-size="xs"] {
+  --lg-knob: 30px;
+  height: 36px;
+}
+.lg-slider[data-size="sm"] {
+  --lg-knob: 38px;
+  height: 44px;
+}
+.lg-slider[data-size="lg"] {
+  --lg-knob: 56px;
+  height: 64px;
 }
 .lg-slider-track {
   position: absolute;
@@ -943,25 +1039,39 @@
   position: relative;
   display: inline-block;
 }
+.lg-toolbar-wrap {
+  /* The bar's height on the controls' scale (sm by default); its tools are 8px less. */
+  --lg-bar-h: 44px;
+}
+.lg-toolbar-wrap[data-size="xs"] {
+  --lg-bar-h: 36px;
+}
+.lg-toolbar-wrap[data-size="md"] {
+  --lg-bar-h: 56px;
+}
+.lg-toolbar-wrap[data-size="lg"] {
+  --lg-bar-h: 64px;
+}
 .lg-toolbar {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   box-sizing: border-box;
+  height: var(--lg-bar-h);
   padding: 4px;
-  border-radius: 24px;
+  border-radius: calc(var(--lg-bar-h) / 2);
 }
 .lg-tool {
   position: relative;
   isolation: isolate;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: calc(var(--lg-bar-h, 44px) - 8px);
+  height: calc(var(--lg-bar-h, 44px) - 8px);
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 20px;
+  border-radius: 999px;
   background: none;
   color: inherit;
   font: inherit;
@@ -973,7 +1083,7 @@
   position: absolute;
   inset: 2px;
   z-index: -1;
-  border-radius: 20px;
+  border-radius: 999px;
   background: linear-gradient(var(--lg-accent-hi), var(--lg-accent));
   transform: scale(0);
   transition: transform 0.32s var(--lg-pop);
@@ -1106,7 +1216,8 @@
   box-shadow:
     inset 0 0 0 1.5px rgb(255 255 255 / 0.95),
     0 2px 6px rgb(14 60 100 / 0.22);
-  color: var(--lg-ink);
+  /* Its plate is always light, so its text is always the dark ink, whatever the page's theme. */
+  color: #10202c;
   font-family: var(--lg-font);
   font-size: 13px;
   font-weight: 500;
@@ -1160,14 +1271,16 @@
 
 /* A plain button for windows and forms, away from the glass. */
 .lg-btn {
+  --lg-btn-h: 44px;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 48px;
+  min-height: var(--lg-btn-h);
   padding: 0 22px;
   border: 0;
-  border-radius: 24px;
+  border-radius: calc(var(--lg-btn-h) / 2);
   background: linear-gradient(#fff, #e3f0f8);
   box-shadow:
     inset 0 0 0 1.5px #fff,
@@ -1193,16 +1306,58 @@
   cursor: default;
 }
 .lg-input {
+  --lg-btn-h: 44px;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 48px;
+  min-height: var(--lg-btn-h);
   padding: 0 18px;
   border: 1.5px solid #6f93ab;
-  border-radius: 24px;
+  border-radius: calc(var(--lg-btn-h) / 2);
   background: #fff;
   color: var(--lg-ink);
   font: inherit;
   font-family: var(--lg-font);
+}
+/* The same sizes as the glass controls: xs 36px, sm 44px (the default), md 56px, lg 64px. */
+:is(.lg-btn, .lg-input)[data-size="xs"] {
+  --lg-btn-h: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+:is(.lg-btn, .lg-input)[data-size="md"] {
+  --lg-btn-h: 56px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+:is(.lg-btn, .lg-input)[data-size="lg"] {
+  --lg-btn-h: 64px;
+  padding: 0 30px;
+  font-size: 18px;
+}
+
+/* xs on a touch screen: a finger needs about 44px. The control keeps its look (and its glass the size
+   of its element, which is what the glass measures), and an invisible pseudo-element reaches past it
+   so the hit area is 44px. Menu rows and text fields have no room for that (rows touch each other, and
+   inputs have no pseudo-elements), so they step up to 44px instead. */
+@media (pointer: coarse) {
+  .lg-button[data-size="xs"]::after,
+  .lg-btn[data-size="xs"]::after,
+  .lg-segmented[data-size="xs"] .lg-segment::after,
+  .lg-nav[data-size="xs"] .lg-nav-link::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    translate: -50% -50%;
+  }
+  .lg-input[data-size="xs"] {
+    --lg-btn-h: 44px;
+  }
+  .lg-nav[data-size="xs"] .lg-nav-card {
+    --lg-nav-h: 52px;
+  }
 }
 .lg-row {
   display: flex;
@@ -1341,11 +1496,27 @@
 
 /* ---------- a navigation bar of glass ---------- */
 .lg-nav {
-  --lg-nav-h: 48px;
+  /* The bar's height; its links, and the rows of its menus, are that less the bar's 4px padding. */
+  --lg-nav-h: 44px;
   position: relative;
   z-index: 10;
   display: flex;
   height: var(--lg-nav-h);
+}
+.lg-nav[data-size="xs"] {
+  --lg-nav-h: 36px;
+  --lg-nav-pad: 12px;
+  --lg-nav-font: 13px;
+}
+.lg-nav[data-size="md"] {
+  --lg-nav-h: 56px;
+  --lg-nav-pad: 20px;
+  --lg-nav-font: 16px;
+}
+.lg-nav[data-size="lg"] {
+  --lg-nav-h: 64px;
+  --lg-nav-pad: 22px;
+  --lg-nav-font: 17px;
 }
 .lg-nav-glass,
 .lg-nav-card {
@@ -1390,13 +1561,13 @@
   box-sizing: border-box;
   height: calc(var(--lg-nav-h) - 8px);
   margin: 0;
-  padding: 0 16px;
+  padding: 0 var(--lg-nav-pad, 16px);
   border: 0;
   border-radius: 999px;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--lg-nav-font, 15px);
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -1572,8 +1743,9 @@
 
 /* How the current item is marked (marker on Nav, SideNav, Select). fill is the default: a filled drop.
    glass: a plain glass drop, the text in the accent colour. text: no drop, accent text and a small bar. */
-:is(.lg-nav, .lg-sidenav)[data-marker="glass"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current] {
-  /* On the marker's glass, which is light on every tone (night sets a dark ink for it). */
+:is(.lg-nav, .lg-sidenav)[data-marker="glass"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current]:not([data-lg-ink]) {
+  /* On the marker's glass, which is usually light (night sets a dark ink for it). Where the surface has
+     picked an ink for that glass from what is behind it (data-lg-ink), that ink wins. */
   color: var(--lg-marker-ink, var(--lg-accent));
 }
 :is(.lg-nav, .lg-sidenav)[data-marker="text"] :is(.lg-nav-link, .lg-nav-item, .lg-sidenav-item)[aria-current],
@@ -1628,6 +1800,14 @@
   font: inherit;
   font-size: 17px;
   outline: none;
+}
+/* The field is the menu's only input and always has the caret: no square outline inside the rounded
+   card; while it has keyboard focus, its line under it takes the accent colour. */
+.lg-command-input:focus {
+  outline: none;
+}
+.lg-command-field:has(.lg-command-input:focus-visible) {
+  border-bottom-color: var(--lg-accent);
 }
 .lg-command-field kbd {
   padding: 2px 7px;
@@ -2001,6 +2181,10 @@
   .lg-scroll::after {
     display: none;
   }
+}
+/* A sidebar given rounded corners rounds its scroll area too, so the glass and the soft edges follow them. */
+.lg-sidenav > .lg-scroll {
+  border-radius: inherit;
 }
 .lg-scroll[data-plain] {
   /* The ground matches what is around it, so only the scrollbar shows. */

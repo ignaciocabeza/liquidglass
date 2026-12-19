@@ -1,6 +1,6 @@
 import { forwardRef, type HTMLAttributes, useEffect, useId, useImperativeHandle, useRef } from 'react';
 import { type Marker, markerAttrs, navBar } from '../core/nav.ts';
-import { Surface, Icon, inert, type Tone, useIsoLayoutEffect } from './surface.tsx';
+import { Surface, Icon, inert, type Size, type Tone, useIsoLayoutEffect } from './surface.tsx';
 
 export interface NavLink {
   label: string;
@@ -28,6 +28,8 @@ export interface NavProps extends Omit<HTMLAttributes<HTMLElement>, 'children' |
   as?: 'nav' | 'div';
   /** How the current item is marked: fill (default), glass or text. */
   marker?: Marker;
+  /** The bar's height: xs 36px, sm 44px (default), md 56px, lg 64px. */
+  size?: Size;
 }
 const isMenu = (i: NavLink | NavMenu): i is NavMenu => 'items' in i;
 const holds = (i: NavLink | NavMenu): boolean => (isMenu(i) ? i.mark !== false && i.items.some((l) => l.current) : Boolean(i.current));
@@ -38,7 +40,7 @@ const keyOf = (l: NavLink): string => l.href ?? `=${l.value}`;
  * second drop flows out of it to the link you point at. An item with `items`
  * is a menu: a card of glass that pours out of its trigger and wobbles into place under it.
  */
-export const Nav = forwardRef<HTMLElement, NavProps>(function Nav({ items, label, tone, onSelect, as: Tag = 'nav', marker = 'fill', className, ...rest }, ref) {
+export const Nav = forwardRef<HTMLElement, NavProps>(function Nav({ items, label, tone, onSelect, as: Tag = 'nav', marker = 'fill', size, className, ...rest }, ref) {
   const root = useRef<HTMLElement>(null);
   const uid = useId();
   const chosen = useRef(onSelect);
@@ -54,7 +56,7 @@ export const Nav = forwardRef<HTMLElement, NavProps>(function Nav({ items, label
     return () => el.removeEventListener('lg-change', change);
   }, []);
   return (
-    <Tag ref={root as never} className={['lg-nav', className].filter(Boolean).join(' ')} aria-label={label} data-lg-controlled="" data-marker={marker} {...rest}>
+    <Tag ref={root as never} className={['lg-nav', className].filter(Boolean).join(' ')} aria-label={label} data-lg-controlled="" data-marker={marker} data-size={size && size !== 'sm' ? size : undefined} {...rest}>
       <Surface tone={tone} className="lg-nav-glass">
         <div className="lg-nav-row" data-glass-group="glass" data-glass-merge="14">
           <span className="lg-nav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true" />
@@ -90,7 +92,7 @@ export const Nav = forwardRef<HTMLElement, NavProps>(function Nav({ items, label
       </Surface>
       {items.map((item, i) =>
         isMenu(item) ? (
-          <Surface key={`menu-${i}`} tone={tone} className="lg-nav-card" id={`${uid}-${i}`} hidden>
+          <Surface key={`menu-${i}`} tone={tone} material="regular" className="lg-nav-card" id={`${uid}-${i}`} hidden>
             <div className="lg-nav-items" data-glass-group="glass" data-glass-merge="12">
               <span className="lg-nav-thumb" data-glass="glass" data-glass-fill="off" data-glass-hidden="keep" aria-hidden="true" />
               {item.items.map((l) =>
@@ -125,9 +127,11 @@ export interface SelectProps extends Omit<HTMLAttributes<HTMLDivElement>, 'child
   tone?: Tone;
   /** How the chosen option is marked: fill (default), glass or text. */
   marker?: Marker;
+  /** The pill's height: xs 36px, sm 44px (default), md 56px, lg 64px. */
+  size?: Size;
 }
 /** A dropdown of glass: a pill showing the choice, whose card of options pours out of it. */
-export const Select = forwardRef<HTMLElement, SelectProps>(function Select({ options, value, onValueChange, label, tone, marker, className, ...rest }, ref) {
+export const Select = forwardRef<HTMLElement, SelectProps>(function Select({ options, value, onValueChange, label, tone, marker, size, className, ...rest }, ref) {
   const current = options.find((o) => o.value === value) ?? options[0];
   return (
     <Nav
@@ -139,6 +143,7 @@ export const Select = forwardRef<HTMLElement, SelectProps>(function Select({ opt
       tone={tone}
       onSelect={onValueChange}
       marker={marker}
+      size={size}
       items={[{ label: current?.label ?? '', mark: false, items: options.map((o) => ({ label: o.label, value: o.value, current: o.value === current?.value })) }]}
       {...rest}
     />

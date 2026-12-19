@@ -6,12 +6,14 @@ interface Props {
   menuOpen?: boolean;
   /** Where the menu opens. Default auto: below when it fits, else above. */
   menuSide?: 'auto' | 'top' | 'bottom';
+  /** Height on the controls' scale: xs 36, sm 44 (default), md 56, lg 64 px; the tools are 8px less. */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   class?: string;
 }
-const { label = 'Tools', menuOpen = false, menuSide = 'auto', class: className } = Astro.props;
+const { label = 'Tools', menuOpen = false, menuSide = 'auto', size, class: className } = Astro.props;
 const hasMenu = Astro.slots.has('menu');
 ---
-<div class:list={['lg-toolbar-wrap', className]} data-glass-group="frost" data-glass-merge="8" data-lg={hasMenu ? 'expand' : undefined} data-open={menuOpen ? '' : undefined}>
+<div class:list={['lg-toolbar-wrap', className]} data-size={size && size !== 'sm' ? size : undefined} data-glass-group="frost" data-glass-merge="8" data-lg={hasMenu ? 'expand' : undefined} data-open={menuOpen ? '' : undefined}>
   <div class="lg-toolbar" role="toolbar" aria-label={label} data-glass="frost" data-glass-anchor><slot /></div>
   {hasMenu && <div class="lg-list" data-side={menuSide === 'auto' ? undefined : menuSide} data-glass="frost" data-glass-radius="22" data-lg-item data-glass-hidden={menuOpen ? undefined : ''}><slot name="menu" /></div>}
 </div>

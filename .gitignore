@@ -5,6 +5,7 @@ dist/
 .DS_Store
 coverage/
 apps/demo/.shots/
+apps/demo/.checks/
 
 # Local research material (downloaded videos, frames, notes): never committed
 research/

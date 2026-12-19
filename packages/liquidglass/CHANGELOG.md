@@ -2,6 +2,40 @@
 
 Notable changes to liquidglass. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- One size scale for controls: `size` `xs` (36px), `sm` (44px), `md` (56px) and `lg` (64px), rendered as `data-size`. `Button` (and `Toggle`, `ConfirmButton`, `ProgressButton`) gains `xs`; `Segmented`, `Nav`, `Select` and `PlainButton` take `size` too, and the `.lg-input` class takes `data-size`. On a touch screen an `xs` control still takes touches 44px around it.
+- `Popover`, `Toolbar` and `Slider` take `size` too, on the same scale. `Toolbar` defaults to `sm` (44px; it was 48px, with 40px tools); `Slider` to `md` (56px with a 48px knob; it was 52px with a 46px knob).
+- `material` on `Surface` (`thin`, `regular`, `thick`; also on `ScrollArea` and `SideNav`): the page backdrop blurred and veiled in the page colour, drawn by the glass and, before it draws, by CSS. Each tone now sets its own `--lg-page`.
+- The `Material` and `Size` types, and `MATERIALS`.
+- 112 new icons, for 155 in all: navigation (`close`, `menu`, `external`, chevrons and arrows), common actions (`edit`, `copy`, `download`, `settings`, `lock`, `eye`), status (`info`, `warning`, `error`, `loading`), people and messages, time and place, files, devices, text formatting and commerce.
+- Every icon has a `group` and `tags`. `ICON_GROUPS` lists the groups in display order, and `findIcons(query, limit?)` finds icons by name, tag or group, best match first (`findIcons('delete')` gives `trash`).
+
+### Changed
+
+- `Segmented` is 56px tall at its default size, its padding included (it was 64px: 56px options plus the padding).
+- `Nav`, `Select`, `PlainButton` and `.lg-input` are 44px tall by default (were 48px).
+
+### Fixed
+
+- A `SideNav` with rounded corners drew its glass and its scroll edges with square corners: its scroll area now takes the same corners.
+- Thread glass (the scrollbar thumb, `Thread`) no longer casts a shadow.
+- Labels follow the ground behind the glass they sit on, as Apple's do: a `Segmented`'s chosen option, the current item of `Nav`, `Select` and `SideNav` with the glass marker, and a `Slider`'s icon take the ink the surface picks for that glass (they kept a fixed ink, unreadable over a dark picture).
+- Menus of `Nav` and `Select` are the `regular` material: over a page backdrop they frost it in the page colour, so their items read over any picture.
+- `CommandMenu`'s search field showed the browser's square focus outline inside the rounded card; focus now shows as the accent line under the field.
+- `ConfirmButton` turns red at once when it asks, instead of pouring red in slowly like a toggle (it read as loading). `data-glass-fill-fast` gives any glass that quick fill.
+- Glass picks its labels' ink from how light the glass itself is (its milk over the ground), not the ground alone, and big glass (menus, popovers, dialogs) adapts too, judged at five points.
+- Glass checks its labels' ink again after the page loads, after it scrolls, and after any change, even when nothing is moving then, and never decides before the picture behind it has loaded. Glass over a page photo could keep the ink that suited where it was before a scroll: a light label on light glass.
+- Frosted glass (menus, popovers, toolbars) judges its labels' ink by how light frost really is: it is milkier than plain glass, so it kept light labels on a light panel in dark themes.
+- Small glass judges its ink on what is around it too, not only the point under its middle, and counts the white tray under a `Segmented`'s options: a chosen option over a dark strip of a photo got light text on light glass.
+- `Tag` keeps dark text in dark themes: its plate is always light.
+- `ScrollArea` with a `ground` colour sets its text to the ink that reads on that colour (it kept the page's: light text on a white pane in a dark theme). `inkFor()` gives that ink for any colour.
+- A `Slider`'s knob, while it is glass, is pale glass: over a dark picture it magnified the dark ground and its icon was lost.
+- Glass no longer redraws for changes nobody can see: a menu scaling open, glass that has already faded out, or a group still settling by less than a third of a pixel. This saves work on every page, most of all in Safari.
+- Removing the last picture painted under the glass (`Media`, `data-glass-paint`) left it on screen outside the glass until something else redrew the whole surface.
+
 ## 0.2.1 - 2026-12-18
 
 ### Fixed

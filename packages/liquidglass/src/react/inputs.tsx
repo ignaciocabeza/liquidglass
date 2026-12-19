@@ -14,7 +14,7 @@ import { setSwitch, switchControl } from '../core/switch.ts';
 import { placeMenu } from '../core/place.ts';
 import type { IconName } from '../core/icons.ts';
 import { useControllable } from './buttons.tsx';
-import { cx, Icon, inert, useIsoLayoutEffect } from './surface.tsx';
+import { cx, Icon, inert, type Size, useIsoLayoutEffect } from './surface.tsx';
 
 // ---------- one of several ----------
 
@@ -35,12 +35,14 @@ export interface SegmentedProps extends Omit<HTMLAttributes<HTMLDivElement>, 'on
   tray?: boolean;
   /** The glass of the drop that marks the choice: glass (default), clear or frost. */
   kind?: 'glass' | 'clear' | 'frost';
+  /** Its whole height: xs 36px, sm 44px, md 56px (default), lg 64px. */
+  size?: Size;
   /** The accessible name of the group. */
   label?: string;
 }
 /** A drop of glass that slides between options and takes the shape of the chosen one. */
 export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(function Segmented(
-  { options, value, defaultValue, onValueChange, tray = true, kind = 'glass', label, className, ...rest },
+  { options, value, defaultValue, onValueChange, tray = true, kind = 'glass', size, label, className, ...rest },
   ref,
 ) {
   const [current, setCurrent] = useControllable(value, defaultValue ?? options[0]?.value ?? '', onValueChange);
@@ -78,6 +80,7 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(function Seg
       role="radiogroup"
       aria-label={label}
       className={cx('lg-segmented', className)}
+      data-size={size && size !== 'md' ? size : undefined}
       onKeyDown={key}
       {...rest}
     >
@@ -118,10 +121,12 @@ export interface SliderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onCha
   icon?: IconName;
   /** How the value reads aloud, e.g. v => `${v}%`. */
   valueText?: (value: number) => string;
+  /** Height on the controls' scale: xs 36, sm 44, md 56 (default), lg 64 px. */
+  size?: Size;
 }
 /** A thin glass track and a round knob that run together where they meet. */
 export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
-  { value, defaultValue, onValueChange, min = 0, max = 100, step = 1, label, icon, valueText, className, style, ...rest },
+  { value, defaultValue, onValueChange, min = 0, max = 100, step = 1, label, icon, valueText, size, className, style, ...rest },
   ref,
 ) {
   const [v, setV] = useControllable(value, defaultValue ?? (min + max) / 2, onValueChange);
@@ -137,6 +142,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
         else if (ref) ref.current = node;
       }}
       className={cx('lg-slider', className)}
+      data-size={size && size !== 'md' ? size : undefined}
       data-glass-group=""
       data-glass-merge="8"
       data-glass-runny="0"
@@ -144,7 +150,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
       {...rest}
     >
       <span className="lg-slider-track" data-glass="" />
-      <span className="lg-slider-glass" data-glass="" data-glass-still="" data-glass-magnify="" data-glass-hidden="keep" />
+      <span className="lg-slider-glass" data-glass="" data-glass-pale="" data-glass-still="" data-glass-magnify="" data-glass-hidden="keep" />
       <span className="lg-slider-knob">{icon && <Icon name={icon} size={20} />}</span>
       <input
         type="range"
@@ -353,11 +359,13 @@ export interface ToolbarProps extends HTMLAttributes<HTMLDivElement> {
   /** Where the menu opens. Default auto: below when it fits, else above. */
   menuSide?: 'auto' | 'top' | 'bottom';
   label?: string;
+  /** Height on the controls' scale: xs 36, sm 44 (default), md 56, lg 64 px; the tools are 8px less. */
+  size?: Size;
   children?: ReactNode;
 }
 /** A frosted bar of small tools; its menu oozes out of it. */
 export const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar(
-  { menu, menuOpen = false, menuSide = 'auto', label = 'Tools', className, children, ...rest },
+  { menu, menuOpen = false, menuSide = 'auto', label = 'Tools', size, className, children, ...rest },
   ref,
 ) {
   const wrap = useRef<HTMLDivElement | null>(null);
@@ -373,6 +381,7 @@ export const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar
         else if (ref) ref.current = node;
       }}
       className={cx('lg-toolbar-wrap', className)}
+      data-size={size && size !== 'sm' ? size : undefined}
       data-glass-group="frost"
       data-glass-merge="8"
       {...rest}

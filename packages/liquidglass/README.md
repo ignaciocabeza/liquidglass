@@ -123,20 +123,20 @@ Every component has a page with a playground (change its props, copy the React o
 
 | Component | What it is |
 | --- | --- |
-| `Surface` | The container the glass is drawn in. Give it a size; put every glass component inside it. `tone`: `sky` (default), `dusk`, `mint`, `night`. |
-| `Button` | A button (or link, with `href`) on a drop. `shape` `pill`/`round`, `size` `sm`/`md`/`lg`, `kind` `glass`/`frost`/`clear`, `pale`, `disabled`, `fill`. |
+| `Surface` | The container the glass is drawn in. Give it a size; put every glass component inside it. `tone`: `sky` (default), `dusk`, `mint`, `night`. `material`: `thin`, `regular`, `thick` (see [Materials](#materials)). |
+| `Button` | A button (or link, with `href`) on a drop. `shape` `pill`/`round`, `size` `xs`/`sm`/`md`/`lg`, `kind` `glass`/`frost`/`clear`, `pale`, `disabled`, `fill`. |
 | `Toggle` | A button with an on and off state: when on, the drop fills with colour from the bottom and the label turns white. React: `pressed`/`defaultPressed`/`onPressedChange`, `onContent`. Astro: `pressed`, `slot="on"`. |
 | `ConfirmButton` | A delete button that needs two presses: the first widens it and fills it red, the second confirms. React `onConfirm`; Astro event `lg-confirm`. |
 | `ProgressButton` | A button that shows progress: it becomes a circle that fills with colour. React `progress={null \| 0..1 \| 'done'}`; Astro `setProgress(el, value)`. |
 | `Group` | Merges the drops of its children into one shape when they are close. `merge`, `runny`, `flood`. |
 | `Expand` | A button that opens into a row of buttons ("Add"). With `replace`, the trigger is replaced by its items ("Edit clip"). |
 | `Popover` + `MenuItem` | A round button whose frosted glass grows into a menu panel. It opens below when it fits and above when it doesn't (`side="auto"`). |
-| `Nav` | A navigation bar: the current page on a filled drop, a drop that moves to the hovered link, and menus that grow out of their trigger as glass cards. |
-| `Select` | A dropdown: a pill showing the chosen option, with a glass card of options that grows out of it. |
+| `Nav` | A navigation bar: the current page on a filled drop, a drop that moves to the hovered link, and menus that grow out of their trigger as glass cards. `size` (default `sm`). |
+| `Select` | A dropdown: a pill showing the chosen option, with a glass card of options that grows out of it. `size` (default `sm`). |
 | `SideNav` | A side navigation: links in sections in a scrolling list, the current page on a filled drop, a drop that follows the hovered link. |
 | `CommandMenu` | A ⌘K menu: a dialog that searches your pages and actions; the arrow keys move the selection through the matches. |
 | `ScrollArea` | Native scrolling with a glass scrollbar: a slim tinted thumb with a glass rim that grows a little when hovered or dragged. Set `ground` to your page's background colour to blend it in. |
-| `Segmented` | Choose one of several options: a drop slides to the chosen option and takes its shape (`thumb: [w, h]`). A radio group for assistive tech. |
+| `Segmented` | Choose one of several options: a drop slides to the chosen option and takes its shape (`thumb: [w, h]`). `size` (default `md`). A radio group for assistive tech. |
 | `Slider` | A native range input with a thin glass track and a round knob that merge where they touch. |
 | `Switch` | An on/off switch (`role="switch"`) whose solid knob lifts into glass while you press or drag it. |
 | `GlassText` | One line of text made of glass, like the lock-screen clock: its letters bend the picture behind them. |
@@ -152,7 +152,40 @@ Every component has a page with a playground (change its props, copy the React o
 | `Tray` | A light background panel under other glass. |
 | `Tag`, `Plate` | Small frosted labels; glass behind text on a picture. |
 | `Dialog`, `Notice`, `PlainButton` | A modal that grows out of the button that opened it and shrinks back into it, a message bar, and plain buttons that match the glass. |
-| `Icon` | The icon set (`play`, `pause`, `cut`, `trash`, `undo`, `add`, `music`, `text`, …). |
+| `Icon` | One of 155 line icons (`play`, `trash`, `settings`, `user`, `calendar`, …). See [Icons](#icons). |
+
+### Sizes
+
+Controls share one size scale, set with `size` (rendered as `data-size`):
+
+| `size` | Height | Default on |
+| --- | --- | --- |
+| `xs` | 36px | |
+| `sm` | 44px | `Nav`, `Select`, `PlainButton` (and the `.lg-input` class) |
+| `md` | 56px | `Button` (and `Toggle`, `ConfirmButton`, `ProgressButton`), `Segmented` |
+| `lg` | 64px | |
+
+The height is the whole control: a `Segmented` of size `md` is 56px with its padding. On a touch
+screen (`pointer: coarse`), `xs` controls keep their look but reach for touches 44px around them.
+`Switch`, `Slider`, `Tool` and `SideNav` have their own sizes.
+
+### Icons
+
+The set has 155 icons, 24×24, drawn as lines with round ends in `currentColor`. `ICONS` holds them
+by name. Each icon has a `group` (one of `ICON_GROUPS`, such as `Actions`, `Media` or `Devices`) and
+a few `tags`: other words for it and what it is used for (`trash` has `delete`, `remove`, `bin`).
+
+`findIcons(query, limit?)` returns the names that match a search, best first: an exact name, then a
+name that starts with the word, an exact tag, a tag that starts with it, the group, and finally a
+match anywhere. Every word of the query must match. An empty query returns every icon.
+
+```ts
+import { findIcons, iconSvg } from '@ignaciocabeza/liquidglass';
+
+findIcons('delete'); // ['trash']
+findIcons('volume up'); // ['sound']
+iconSvg('settings', 20); // '<svg …>' for innerHTML or Astro's set:html
+```
 
 ## Data attributes
 
@@ -221,6 +254,22 @@ body {
 ```
 
 Put text on frosted panels over the photo, and keep the refracting glass for controls and navigation.
+
+### Materials
+
+A panel with `material` shows the page backdrop blurred and veiled in the page colour (`--lg-page`),
+like Apple's materials: `thin` (12px blur, 35% veil), `regular` (28px, 60%) or `thick` (40px, 86%).
+Each tone sets its own `--lg-page`, so a material suits every tone; set `--lg-page` to your page's
+colour. Until the glass draws (and without WebGL) the panel shows the same frost with CSS
+`backdrop-filter`, so the page itself should show the backdrop picture, as above.
+
+```tsx
+<Surface material="regular" className="sidebar">…</Surface>
+<SideNav material="thin" sections={sections} />
+```
+
+Without `material`, `--lg-backdrop-blur` (px) and `--lg-backdrop-veil` (a colour with alpha) set the
+frost by hand.
 
 The look was designed with **M PLUS Rounded 1c** (SIL Open Font License). Load it yourself
 (for example from Fontsource) or set `--lg-font` to your own.
